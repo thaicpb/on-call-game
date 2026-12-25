@@ -19,11 +19,12 @@ Choose one on the opening screen. The incidents are the same in both.
 
 - **Security** (13 incidents): read the log, point out the vulnerable line of PHP, choose a patch, then watch replayed traffic to see whether attacks are blocked and legitimate requests still work. Covers SQL injection, XSS, IDOR, CSRF, path traversal, malicious file upload, command injection, SSRF, mass assignment, race condition, type juggling, and a few bugs specific to PHP 7.4.
 - **Performance** (8 incidents): the same four steps, with slow query logs and traces as evidence and before-and-after measurements as the result. Covers N+1 queries, missing index, running out of memory, session locking, external calls without a timeout, heavy work inside the request, cache stampede, and deep OFFSET pagination.
-- **Overload** (4 scenarios): a real-time load simulation. You watch a monitoring dashboard (traffic, CPU, busy workers, error rate) and choose among actions such as adding web nodes, enabling a cache, rate limiting, a circuit breaker, rolling back a deploy, or killing a slow query. Each action has a cost and a delay. You pass when the system is stable at the end; the share of requests served decides how much XP you earn.
+- **Overload** (8 scenarios): a real-time load simulation. You watch a monitoring dashboard (traffic, CPU, busy workers, error rate) and choose among actions such as adding web nodes, enabling a cache, rate limiting, a circuit breaker, rolling back a deploy, or killing a slow query. Each action has a cost and a delay. You pass when the system is stable at the end; the share of requests served decides how much XP you earn.
 
 ## Options
 
 - **Time pressure:** each incident gets a countdown. Customer complaints pile up in a support chat, phones ring at the support desks, and the alarm grows louder as time runs out. If the system is still broken when time is up, it goes down and you restart that incident. Sound can be turned off.
+- **Side panels:** the customer chat, the incident call panel and the support team view can each be turned on or off, on the opening screen, with the Side panels button in the top bar, or with the × on each panel. Turn them off to focus on the problem, or leave them on for the pressure and atmosphere.
 - **Languages:** the interface and all incident content are available in Vietnamese, Japanese and English. Switch on the opening screen or with the Language button in the top bar.
 
 ## Screenshots

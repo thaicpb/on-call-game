@@ -58,6 +58,10 @@ function start(d){
   if (!HARD_ENABLED) $('modeBtn').style.display = 'none';
   LANG = S.lang = detectLang(d && d.lang);
   S.pressure = !!(d && d.pressure); S.sound = !(d && d.sound === false);
+  // Ba khung phụ (chat, cuộc họp, chăm sóc khách hàng): lấy lựa chọn đã lưu, mặc định bật cả ba
+  let sv = d && d.show;
+  if (!sv) { try { sv = JSON.parse(localStorage.getItem('oncall-show') || 'null'); } catch (e) {} }
+  if (sv) for (const k of ['chat', 'meet', 'cs']) S.show[k] = sv[k] !== false;
   applyTheme(d && d.theme);
   applyI18n();
   if (d && d.started) {

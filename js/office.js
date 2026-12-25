@@ -262,7 +262,7 @@ $('joinBtn').onclick = () => { if (!busy() && officeStation.state === 'alert') {
 function themeUpdate(dt, t){
   const off = S.theme === 'office';
   $('joinBtn').hidden = !(off && S.started && officeStation.state === 'alert' && !busy() && !near);
-  $('meet').hidden = !(off && modalOpen() && !SYSTEM_DOWN);
+  $('meet').hidden = !(S.show.meet && off && modalOpen() && !SYSTEM_DOWN);
   if (!off) return;
   officeMates.forEach(m => {
     const r = m.rig;
@@ -326,14 +326,14 @@ function callPaint(){
   let text = '';
   if (CALL.key) { const v = tx('call_'+CALL.key); text = Array.isArray(v) ? v[CALL.pick*v.length|0] : v; }
   const mood = CALL_MOOD[CALL.key];
-  $('meet').innerHTML = '<header><span class="rec"></span><b>'+tx('callTitle')+'</b><span class="mshare">'+tx('callShare')+'</span></header>'+
+  $('meet').innerHTML = '<header><span class="rec"></span><b>'+tx('callTitle')+'</b><button type="button" class="px" data-view-off="meet" aria-label="'+tx('viewHide')+'">×</button><span class="mshare">'+tx('callShare')+'</span></header>'+
     '<div class="mbig'+(text ? ' speaking' : '')+(mood === 'sad' || mood === 'worry' ? ' down' : '')+'">'+callFace(sp, mood)+'<span><b>'+sp.name+'</b>'+tx('role_'+sp.id)+'</span></div>'+
     '<p class="mcap" aria-live="polite">'+esc(text)+'</p>'+
     '<div class="mgrid">'+CALL_TEAM.filter(m => m !== sp).map(m => '<div class="mtile">'+callFace(m, mood)+'<span>'+m.name+'</span></div>').join('')+
     '<div class="mtile you"><i>'+tx('role_you')+'</i><span>'+tx('callShare')+'</span></div></div>';
 }
 // Màn hình hẹp: bấm tiêu đề để mở khung cuộc họp ra hoặc thu lại.
-$('meet').addEventListener('click', e => { if (e.target.closest('header')) $('meet').classList.toggle('open'); });
+$('meet').addEventListener('click', e => { if (e.target.closest('header') && !e.target.closest('[data-view-off]')) $('meet').classList.toggle('open'); });
 // Gọi ngay sau mỗi lần cửa sổ sự cố được dựng lại (js/modal.js và js/overload.js).
 // Cửa sổ sự cố giữ nguyên ở giữa màn hình; ở đây chỉ đánh dấu nó đang được chia sẻ và chọn lời thoại của đồng đội.
 function callDecorate(){

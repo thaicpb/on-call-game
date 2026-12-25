@@ -24,6 +24,9 @@ Object.assign(UI.vi, {
   act_rollback:'Rollback bản deploy', actd_rollback:'Quay về phiên bản trước.',
   act_kill:'Kill query chậm', actd_kill:'Huỷ query đang chiếm tài nguyên DB.',
   act_replica:'Thêm DB replica', actd_replica:'Tăng 80% sức chứa của DB.',
+  act_waf:'Chặn bot bằng WAF', actd_waf:'Chặn các request tự động từ những địa chỉ bất thường.',
+  act_recache:'Khởi động lại cache', actd_recache:'Dựng lại cụm cache đã sập.',
+  logNoRecache:'Cụm cache đang chạy bình thường, không có gì để khởi động lại.',
   logPending:'{0}: đang triển khai.', logDone:'{0}: đã có hiệu lực.', logOn:'{0}: đã bật.', logOff:'{0}: đã tắt.',
   logNoBudget:'Không đủ ngân sách cho hành động "{0}".',
   logNoRollback:'Rollback xong nhưng số liệu không đổi: bản đang chạy không phải nguyên nhân.',
@@ -50,6 +53,9 @@ Object.assign(UI.en, {
   act_rollback:'Roll back the deploy', actd_rollback:'Returns to the previous version.',
   act_kill:'Kill the slow query', actd_kill:'Cancels the query that is hogging the DB.',
   act_replica:'Add a DB replica', actd_replica:'Raises DB capacity by 80%.',
+  act_waf:'Block bots with the WAF', actd_waf:'Blocks automated requests from abnormal addresses.',
+  act_recache:'Restart the cache', actd_recache:'Brings the failed cache cluster back up.',
+  logNoRecache:'The cache cluster is running normally. There is nothing to restart.',
   logPending:'{0}: rolling out.', logDone:'{0}: now in effect.', logOn:'{0}: turned on.', logOff:'{0}: turned off.',
   logNoBudget:'Not enough budget for "{0}".',
   logNoRollback:'Rollback finished but the metrics did not change: the running version is not the cause.',
@@ -76,6 +82,9 @@ Object.assign(UI.ja, {
   act_rollback:'デプロイをロールバック', actd_rollback:'前のバージョンに戻します。',
   act_kill:'スロークエリをkill', actd_kill:'DBのリソースを占有しているクエリを中断します。',
   act_replica:'DBレプリカを追加', actd_replica:'DBの処理能力を80%増やします。',
+  act_waf:'WAFでボットを遮断', actd_waf:'異常なアドレスからの自動リクエストを遮断します。',
+  act_recache:'キャッシュを再起動', actd_recache:'停止したキャッシュクラスターを復旧します。',
+  logNoRecache:'キャッシュクラスターは正常に動作しています。再起動するものはありません。',
   logPending:'{0}: 反映中です。', logDone:'{0}: 反映されました。', logOn:'{0}: オンにしました。', logOff:'{0}: オフにしました。',
   logNoBudget:'「{0}」に必要な予算が足りません。',
   logNoRollback:'ロールバックは完了しましたが、メトリクスは変わりません。稼働中のバージョンは原因ではありません。',
@@ -95,43 +104,51 @@ const SIM_ACTIONS = [
   {id:'breaker',  cost:10, delay:1},
   {id:'rollback', cost:0,  delay:3, repeat:true},
   {id:'kill',     cost:0,  delay:0, repeat:true},
-  {id:'replica',  cost:60, delay:8}
+  {id:'replica',  cost:60, delay:8},
+  {id:'waf',      cost:10, delay:1},
+  {id:'recache',  cost:10, delay:5, repeat:true}
 ];
 const SIM_TICK_MS = 800;
 let sim = null, simTimer = null;
 
 function simNew(inc){
-  return {inc, t:0, paused:false, over:false, budget:inc.budget, nodes:inc.nodes, pending:[], flags:{}, env:{},
+  return {inc, t:0, paused:false, over:false, budget:inc.budget, nodes:inc.nodes, lost:0, pending:[], flags:Object.assign({}, inc.initFlags), env:{},
     hist:[], sumT:0, sumS:0, log:[], used:[], cur:null, pass:false, xp:0};
 }
 // Mô hình tải của một nhịp. Nút thắt là tầng có sức chứa nhỏ nhất; vượt sức chứa thì bị phạt thêm do nghẽn.
 function simCompute(){
   const s = sim, inc = s.inc, f = s.flags, e = s.env;
-  const traffic = inc.traffic(s.t);
+  const legit = inc.traffic(s.t);                           // request của người dùng thật
+  const traffic = legit+(f.waf ? 0 : e.botRps || 0);        // cộng thêm request của bot nếu chưa bị chặn
   const stuck = e.extSlow && !f.breaker;                    // worker treo vì chờ dịch vụ ngoài
   const webCap = s.nodes*100*(stuck ? .1 : 1);
   const webCost = (e.deployBad ? 2.5 : 1)*(f.shed ? .8 : 1);
   const dbCap = inc.dbCap*(f.replica ? 1.8 : 1)*(e.slowQuery ? .35 : 1);
-  const dbCost = (f.cache ? .4 : 1)*(f.shed ? .7 : 1);
+  const dbCost = (f.cache && !e.cacheDown ? .4 : 1)*(f.shed ? .7 : 1);
   const cap = Math.min(webCap/webCost, dbCap/dbCost);       // req/s tối đa hệ thống chịu được
   const admitted = f.limit ? Math.min(traffic, cap) : traffic;
   const r = admitted/cap;
   let served = r <= 1 ? admitted : cap*(1-Math.min(.6, (r-1)*.5));
   if (e.deployBad) served *= .65;                           // bản lỗi trả 5xx cho 35% request
   if (f.shed) served *= .95;
+  served *= legit/traffic;                                  // chỉ tính phần phục vụ cho người dùng thật
   const through = Math.min(admitted, webCap/webCost);       // phần đi qua được tầng web
-  return {traffic, served,
+  return {traffic, served, legit,
     webCpu:Math.min(100, admitted*webCost/(s.nodes*100)*100*(stuck ? .15 : 1)),
     workers:Math.min(100, admitted*webCost/webCap*100),
     dbCpu:Math.min(100, through*dbCost/dbCap*100),
-    err:Math.max(0, (1-served/traffic)*100),
+    err:Math.max(0, (1-served/legit)*100),
     p95:r > 1 ? Math.min(9999, 3000+(r-1)*4000) : r > .7 ? 80+(r-.7)*1500 : 80};
 }
 function simLog(fn, kind){ sim.log.unshift({fn, kind:kind || '', t:sim.t}); if (sim.log.length > 30) sim.log.pop(); }
 function simApply(id){
   const s = sim, name = () => tx('act_'+id);
   if (id === 'scale') s.nodes++;
-  else if (id === 'rollback') { if (!s.env.deployBad) return simLog(() => tx('logNoRollback')); s.env.deployBad = false; }
+  else if (id === 'rollback') {
+    if (!s.env.deployBad && !s.env.leak) return simLog(() => tx('logNoRollback'));
+    s.env.deployBad = false; s.env.leak = false; s.nodes += s.lost; s.lost = 0;      // bản cũ chạy lại, các máy đã chết khởi động lại được
+  }
+  else if (id === 'recache') { if (!s.env.cacheDown) return simLog(() => tx('logNoRecache')); s.env.cacheDown = false; }
   else if (id === 'kill') { if (!s.env.slowQuery) return simLog(() => tx('logNoKill')); s.env.slowQuery = false; }
   else s.flags[id] = true;
   simLog(() => tx('logDone', name()), 'good');
@@ -157,18 +174,21 @@ function simStep(){
   inc.events.forEach(ev => {
     if (ev.t !== s.t) return;
     Object.assign(s.env, ev.set || {});
-    simLog(() => locInc(INCIDENTS[idx]).eventText[ev.key], ev.set ? 'bad' : '');
+    if (ev.nodes) s.nodes = Math.max(1, s.nodes+ev.nodes);       // sự kiện làm mất (hoặc thêm) máy web
+    simLog(() => locInc(INCIDENTS[idx]).eventText[ev.key], ev.set || ev.nodes ? 'bad' : '');
   });
+  // Rò rỉ bộ nhớ: cứ 3 nhịp lại có một máy web bị hết bộ nhớ và chết
+  if (s.env.leak && s.t%3 === 0 && s.nodes > 1) { s.nodes--; s.lost++; simLog(() => locInc(INCIDENTS[idx]).eventText.oom, 'bad'); }
   s.pending = s.pending.filter(p => { if (p.at > s.t) return true; simApply(p.id); return false; });
   const m = simCompute();
-  s.cur = m; s.hist.push([m.traffic, m.served]); s.sumT += m.traffic; s.sumS += m.served;
+  s.cur = m; s.hist.push([m.traffic, m.served, m.legit]); s.sumT += m.legit; s.sumS += m.served;
   s.t++;
   if (s.t >= inc.ticks) {
     s.over = true; stopSim();
     const avail = s.sumS/s.sumT*100;
     // Qua hay trượt xét theo trạng thái lúc kết thúc: 5 nhịp cuối phục vụ được từ 90% request trở lên
     // nghĩa là hệ thống đã ổn định. Tỉ lệ tích luỹ cả phiên chỉ quyết định mức XP.
-    const tail = s.hist.slice(-5), tT = tail.reduce((a, p) => a+p[0], 0), tS = tail.reduce((a, p) => a+p[1], 0);
+    const tail = s.hist.slice(-5), tT = tail.reduce((a, p) => a+p[2], 0), tS = tail.reduce((a, p) => a+p[1], 0);
     s.recovered = tS/tT >= .9;
     s.pass = s.recovered;
     s.onTarget = Math.round(avail) >= inc.target;           // cùng cách làm tròn với số hiển thị
@@ -246,6 +266,7 @@ function drawSimChart(){
   const g = c.getContext('2d'); g.scale(dpr, dpr);
   const inc = sim.inc, n = inc.ticks, hist = sim.hist;
   let max = 100; for (let t = 0; t < n; t++) max = Math.max(max, inc.traffic(t));
+  (inc.events || []).forEach(ev => { if (ev.set && ev.set.botRps) max = Math.max(max, inc.traffic(ev.t)+ev.set.botRps); });   // tính cả đỉnh do bot
   max *= 1.15;
   const x = i => 4+i*(w-8)/(n-1), y = v => h-6-v*(h-14)/max;
   g.strokeStyle = '#2a4257'; g.lineWidth = 1;

@@ -14,6 +14,7 @@ Object.assign(UI.vi, {
   prSafe:'Đã vá, đang theo dõi', prStats:'Request hỏng {0}% · Tin nhắn chờ {1} · Cuộc gọi chờ {2}',
   downTitle:'Hệ thống đã sập', downMsg:'Hết giờ mà hệ thống vẫn chưa hoạt động lại bình thường. Đội chăm sóc khách hàng còn {0} tin nhắn và {1} cuộc gọi chưa kịp trả lời.',
   pipLbl:'Đội chăm sóc khách hàng',
+  viewLbl:'Khung phụ', viewDesc:'Bật để có cảm giác bị đốc thúc; tắt để tập trung giải quyết vấn đề.', viewChat:'Chat khách hàng', viewMeet:'Cuộc họp', viewCs:'Đội CSKH', viewHide:'Ẩn khung này',
   downRetry:'Khởi động lại và thử lại', wallDown:'HỆ THỐNG ĐÃ SẬP', supportSign:'CSKH', feedAgent:'CSKH: ',
   chatTitle:'Chat chăm sóc khách hàng', chatStats:'Đang chờ: {0} tin nhắn · {1} cuộc gọi', chatCustomer:'Khách #{0}', chatAgent:'CSKH', chatEmpty:'Chưa có tin nhắn nào.', chatMore:'{0} tin nhắn khác đang chờ',
   prComplaints:['Tôi không thanh toán được!', 'Trang web bị treo rồi à?', 'Đơn hàng của tôi đâu?', 'Lỗi 500 liên tục!', 'Tôi bị trừ tiền hai lần!', 'Không đăng nhập được.', 'Bao giờ mới sửa xong?', 'Tôi sẽ chuyển sang bên khác.', 'Trang tải mãi không xong.', 'Gọi mãi không ai nghe máy!', 'Tôi bấm thanh toán 7 lần rồi, giờ tôi sợ bị trừ tiền 7 lần.', 'Trang quay vòng lâu tới mức tôi pha xong ly cà phê rồi.', 'Giỏ hàng của tôi biến mất nhanh hơn lương tháng này.', 'Lỗi 500 là mã giảm giá mới à?', 'Tôi bấm F5 nhiều tới mức phím sắp bung ra rồi.', 'Mẹ tôi hỏi sao chưa đặt được hàng, tôi biết trả lời sao?', 'Web các bạn đang ngủ trưa à? Giờ này là nửa đêm mà.', 'Tôi chỉ muốn mua đôi dép thôi, không muốn thử thách lòng kiên nhẫn.', 'Flash sale mà flash kiểu này thì chắc sang năm mới tới.', 'Con mèo nhà tôi còn phản hồi nhanh hơn trang này.', 'Tôi không đặt được đồ ăn cho con mèo. Nó đang nhìn tôi bằng ánh mắt rất đáng sợ.', 'Tôi không đặt được cái váy cho vợ. Tối nay tôi ngủ sofa là tại các bạn đấy.', 'Tôi đi dạo uống cà phê mấy chục vòng rồi mà vẫn chưa sửa xong à?', 'Sinh nhật con gái tôi là ngày mai. Quà vẫn nằm trong giỏ hàng.', 'Tôi hứa với sếp là đặt bánh cho cả phòng. Giờ cả phòng đang nhìn tôi.', 'Con tôi đòi đồ chơi, tôi bảo chờ web. Nó hỏi web là ai mà bắt nó chờ.', 'Tôi đã kịp nấu xong nồi phở mà đơn hàng vẫn chưa đặt xong.', 'Bà tôi 80 tuổi còn hỏi: sao cái web này chậm hơn bà thế?', 'Tôi định đặt quà xin lỗi bạn gái. Giờ tôi nợ thêm một lời xin lỗi nữa.', 'Chó nhà tôi hết hạt rồi. Nó không hiểu lỗi 500 là gì đâu.', 'Tôi tập xong cả bài yoga 30 phút mà trang vẫn chưa tải xong.', 'Đồng nghiệp tôi đặt bên khác, hàng sắp giao tới rồi kìa.'],
@@ -25,6 +26,7 @@ Object.assign(UI.en, {
   prSafe:'Patched, monitoring', prStats:'Failing requests {0}% · Messages waiting {1} · Calls waiting {2}',
   downTitle:'The system is down', downMsg:'Time ran out and the system was still not working normally. The support team still has {0} messages and {1} calls unanswered.',
   pipLbl:'Customer support',
+  viewLbl:'Side panels', viewDesc:'Turn them on for the pressure and atmosphere; turn them off to focus on solving the problem.', viewChat:'Customer chat', viewMeet:'Incident call', viewCs:'Support team', viewHide:'Hide this panel',
   downRetry:'Restart and try again', wallDown:'SYSTEM DOWN', supportSign:'SUPPORT', feedAgent:'Support: ',
   chatTitle:'Customer support chat', chatStats:'Waiting: {0} messages · {1} calls', chatCustomer:'Customer #{0}', chatAgent:'Support', chatEmpty:'No messages yet.', chatMore:'{0} more messages waiting',
   prComplaints:['I cannot pay!', 'Is the site frozen?', 'Where is my order?', 'Error 500 again and again!', 'I was charged twice!', 'I cannot log in.', 'When will this be fixed?', 'I am switching to a competitor.', 'The page never finishes loading.', 'Nobody answers the phone!', 'I clicked Pay 7 times. Now I am scared of being charged 7 times.', 'The spinner ran so long I finished making coffee.', 'My cart vanished faster than my paycheck.', 'Is Error 500 a new discount code?', 'I pressed F5 so much the key is about to fall off.', 'My mom asks why the order is not placed yet. What do I tell her?', 'Is your site taking a nap? It is midnight.', 'I only wanted a pair of sandals, not a patience test.', 'If this is a flash sale, the flash arrives next year.', 'My cat loads faster than this page.', 'I cannot order food for my cat. She is staring at me in a very scary way.', 'I could not order the dress for my wife. I am sleeping on the sofa tonight because of you.', 'I have walked around the block with coffee dozens of times. Still not fixed?', 'My daughter turns six tomorrow. Her present is still sitting in the cart.', 'I promised my boss cake for the whole team. Now the whole team is looking at me.', 'My kid wants his toy. I said wait for the website. He asked who the website is to make him wait.', 'I finished cooking a whole pot of pho and the order still has not gone through.', 'My 80-year-old grandma asks why this website is slower than she is.', 'I wanted to order an apology gift for my girlfriend. Now I owe her another apology.', 'My dog is out of kibble. He does not understand what Error 500 means.', 'I finished a 30-minute yoga session and the page is still loading.', 'My coworker ordered from a competitor. His package is almost here.'],
@@ -36,6 +38,7 @@ Object.assign(UI.ja, {
   prSafe:'修正済み、監視中', prStats:'失敗リクエスト {0}% · 未対応メッセージ {1} · 待機中の電話 {2}',
   downTitle:'システムが停止しました', downMsg:'システムが正常に戻らないまま時間切れになりました。サポートチームには未対応のメッセージが{0}件、電話が{1}件残っています。',
   pipLbl:'カスタマーサポート',
+  viewLbl:'サブパネル', viewDesc:'オンにすると臨場感と緊張感が増し、オフにすると問題解決に集中できます。', viewChat:'お客様チャット', viewMeet:'ミーティング', viewCs:'サポートチーム', viewHide:'このパネルを隠す',
   downRetry:'再起動してやり直す', wallDown:'システム停止', supportSign:'サポート', feedAgent:'サポート: ',
   chatTitle:'お客様対応チャット', chatStats:'未対応 {0}件 · 電話 {1}件', chatCustomer:'お客様 #{0}', chatAgent:'サポート', chatEmpty:'まだメッセージはありません。', chatMore:'他に{0}件のメッセージが待機中',
   prComplaints:['決済できません！', 'サイトが固まっていますか？', '注文はどうなりましたか？', '500エラーばかりです！', '二重に請求されました！', 'ログインできません。', 'いつ直りますか？', '他社に乗り換えます。', 'ページがいつまでも開きません。', '電話がつながりません！', '支払いボタンを7回押しました。7回請求されないか心配です。', '読み込み中にコーヒーを淹れ終わりました。', 'カートの中身が今月の給料より早く消えました。', '500エラーは新しい割引コードですか？', 'F5を押しすぎてキーが取れそうです。', '母に「まだ注文できないの？」と聞かれています。何と答えればいいですか？', 'サイトはお昼寝中ですか？もう真夜中ですよ。', 'サンダルを買いたいだけで、忍耐力を試したいわけではありません。', 'これがフラッシュセールなら、フラッシュが届くのは来年ですね。', 'うちの猫のほうがこのページより早く動きます。', '猫のごはんが注文できません。猫がものすごい目つきで私を見ています。', '妻のワンピースが注文できませんでした。今夜ソファで寝ることになったのは御社のせいです。', 'コーヒー片手に何十周も散歩してきましたが、まだ直っていないのですか？', '娘の誕生日は明日です。プレゼントはまだカートの中です。', '上司に「チーム全員分のケーキを頼みます」と約束しました。今、全員が私を見ています。', '子どもにおもちゃをせがまれ、「サイトを待って」と言ったら「サイトって誰？」と聞かれました。', 'フォーを一鍋作り終えましたが、注文はまだ完了していません。', '80歳の祖母に「このサイト、私より遅いね」と言われました。', '彼女へのお詫びのプレゼントを注文するつもりでした。お詫びがもう一つ増えました。', '犬のフードが切れました。犬は500エラーの意味を分かってくれません。', '30分のヨガを終えましたが、ページはまだ読み込み中です。', '同僚は他社で注文して、もうすぐ荷物が届くそうです。'],
@@ -152,7 +155,7 @@ prCam.position.set(-8.5, 4.6, 14); prCam.lookAt(-8.5, 1.6, 6.6);
 const prProbe = new T.Vector3(), prSize = new T.Vector2();
 function pressureInset(){
   const el = $('pip');
-  let show = S.pressure && S.started && PR.state !== 'idle' && !$('intro').classList.contains('on');
+  let show = S.show.cs && S.pressure && S.started && PR.state !== 'idle' && !$('intro').classList.contains('on');
   if (show && !modalOpen() && !SYSTEM_DOWN) {
     // Khu chăm sóc khách hàng đang nằm rõ trong khung hình chính thì không cần khung phụ.
     prProbe.copy(PR_ZONE).project(camera);
@@ -240,7 +243,7 @@ function pressureRestart(){
 }
 $('downBtn').onclick = pressureRestart;
 // Màn hình hẹp: bấm tiêu đề khung chat để mở ra hoặc thu lại khi cửa sổ sự cố đang mở.
-$('chat').querySelector('header').onclick = () => $('chat').classList.toggle('open');
+$('chat').querySelector('header').onclick = e => { if (!e.target.closest('[data-view-off]')) $('chat').classList.toggle('open'); };
 
 function pressureHud(){
   $('pressTxt').textContent = tx(S.pressure ? 'optOn' : 'optOff');
@@ -248,10 +251,36 @@ function pressureHud(){
   $('pressBtn').setAttribute('aria-pressed', String(!!S.pressure));
   $('sndBtn').setAttribute('aria-pressed', String(!!S.sound));
   document.body.classList.toggle('pressure', !!S.pressure);
+  viewsPaint();
   prMakeSign();
 }
 $('pressBtn').onclick = () => { S.pressure = !S.pressure; pressureHud(); prAudio(); };
 $('sndBtn').onclick = () => { S.sound = !S.sound; pressureHud(); if (S.sound) { prAudio(); sfxOk(); } };
+
+/* ---------- Bật tắt ba khung phụ ----------
+   Khung chat, khung cuộc họp và khung chiếu đội chăm sóc khách hàng bật tắt riêng từng cái (S.show).
+   Công tắc có ở màn mở đầu, ở nút Khung phụ trên thanh trên cùng, và nút × trên từng khung. */
+const VIEW_LABEL = {chat:'viewChat', meet:'viewMeet', cs:'viewCs'};
+function viewsPaint(){
+  document.querySelectorAll('[data-view]').forEach(b => {
+    const k = b.dataset.view;
+    b.setAttribute('aria-pressed', String(!!S.show[k]));
+    b.textContent = tx(VIEW_LABEL[k])+' · '+tx(S.show[k] ? 'optOn' : 'optOff');
+  });
+  document.querySelectorAll('[data-view-off]').forEach(b => b.setAttribute('aria-label', tx('viewHide')));
+}
+function viewSet(k, on){
+  S.show[k] = on;
+  try { localStorage.setItem('oncall-show', JSON.stringify(S.show)); } catch (e) {}
+  viewsPaint();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-view]'), off = e.target.closest('[data-view-off]');
+  if (t) viewSet(t.dataset.view, !S.show[t.dataset.view]);
+  else if (off) viewSet(off.dataset.viewOff, false);
+  if (e.target.closest('#viewBtn')) $('viewMenu').hidden = !$('viewMenu').hidden;
+  else if (!e.target.closest('#viewMenu')) $('viewMenu').hidden = true;
+});
 
 /* ---------- Cập nhật mỗi khung hình (gọi từ loop.js, ngay trước khi vẽ) ---------- */
 function pressureUpdate(dt, now){
@@ -288,7 +317,7 @@ function pressureUpdate(dt, now){
 
   // Khung chat chăm sóc khách hàng
   const chat = $('chat');
-  chat.hidden = !(S.pressure && S.started && PR.state !== 'idle' && !$('intro').classList.contains('on'));
+  chat.hidden = !(S.show.chat && S.pressure && S.started && PR.state !== 'idle' && !$('intro').classList.contains('on'));
   if (!chat.hidden) {
     $('chatStats').textContent = tx('chatStats', prCap(Math.round(PR.msgs)), prCap(Math.round(PR.calls)));
     const more = $('chatMore'), waiting = Math.round(PR.msgs);

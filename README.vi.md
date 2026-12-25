@@ -19,11 +19,12 @@ Chọn ở màn mở đầu. Nội dung sự cố giống nhau ở cả hai.
 
 - **Bảo mật** (13 sự cố): đọc log, chỉ ra dòng code PHP có lỗ hổng, chọn bản vá, rồi xem traffic phát lại để biết tấn công có bị chặn và request hợp lệ có còn chạy. Gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition, type juggling và vài bug đặc thù của PHP 7.4.
 - **Hiệu năng** (8 sự cố): vẫn bốn bước đó, với bằng chứng là slow query log và trace, kết quả là số đo trước và sau. Gồm N+1 query, thiếu index, hết bộ nhớ, khoá session, gọi dịch vụ ngoài không có timeout, việc nặng chạy trong request, cache stampede và phân trang bằng OFFSET lớn.
-- **Quá tải** (4 kịch bản): mô phỏng tải theo thời gian thực. Bạn theo dõi bảng giám sát (traffic, CPU, worker bận, tỉ lệ lỗi) và chọn hành động như thêm máy web, bật cache, rate limit, circuit breaker, rollback bản deploy hoặc kill query chậm. Mỗi hành động có chi phí và độ trễ. Hệ thống ổn định lúc kết thúc là qua; tỉ lệ request phục vụ được quyết định mức XP.
+- **Quá tải** (8 kịch bản): mô phỏng tải theo thời gian thực. Bạn theo dõi bảng giám sát (traffic, CPU, worker bận, tỉ lệ lỗi) và chọn hành động như thêm máy web, bật cache, rate limit, circuit breaker, rollback bản deploy hoặc kill query chậm. Mỗi hành động có chi phí và độ trễ. Hệ thống ổn định lúc kết thúc là qua; tỉ lệ request phục vụ được quyết định mức XP.
 
 ## Tuỳ chọn
 
 - **Áp lực thời gian:** mỗi sự cố có đồng hồ đếm ngược. Tin nhắn phàn nàn dồn về khung chat chăm sóc khách hàng, điện thoại reo ở các bàn hỗ trợ, còi báo động to dần khi gần hết giờ. Hết giờ mà hệ thống vẫn hỏng thì hệ thống sập và bạn làm lại sự cố đó. Âm thanh tắt được.
+- **Khung phụ:** khung chat khách hàng, khung cuộc họp và khung chiếu đội chăm sóc khách hàng bật tắt được riêng từng cái, ở màn mở đầu, bằng nút Khung phụ trên thanh trên cùng, hoặc nút × trên từng khung. Tắt để tập trung giải quyết vấn đề, bật để có cảm giác bị đốc thúc.
 - **Ngôn ngữ:** giao diện và toàn bộ nội dung sự cố có tiếng Việt, tiếng Nhật và tiếng Anh. Đổi ở màn mở đầu hoặc bằng nút Ngôn ngữ trên thanh trên cùng.
 
 ## Hình ảnh

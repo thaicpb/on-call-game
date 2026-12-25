@@ -21,6 +21,7 @@
   <button class="chip" id="gmodeBtn" type="button"><span class="lbl" data-i18n="hudGmode">Chế độ</span><b id="gmodeTxt">Bảo mật</b></button>
   <button class="chip" id="modeBtn" type="button" title="Đổi cấp độ"><span class="lbl" data-i18n="hudMode">Cấp độ</span><b id="modeTxt">Cơ bản</b></button>
   <div class="chip"><span class="lbl" data-i18n="hudTicket">Ticket</span><b id="tk">0/13</b></div>
+  <button class="chip" id="viewBtn" type="button" aria-haspopup="true"><b data-i18n="viewLbl">Khung phụ</b></button>
   <button class="chip" id="langBtn" type="button"><span class="lbl" data-i18n="hudLang">Ngôn ngữ</span><b id="langTxt">Tiếng Việt</b></button>
 </div>
 
@@ -52,6 +53,7 @@
       <button class="opt" id="pressBtn" type="button" aria-pressed="false"><b data-i18n="prTitle">Áp lực thời gian</b><span data-i18n="prDesc">Mỗi sự cố có giới hạn thời gian. Khách hàng phàn nàn dồn dập, còi báo động to dần. Hết giờ là hệ thống sập.</span><span class="c" id="pressTxt">Đang tắt</span></button>
       <button class="opt" id="sndBtn" type="button" aria-pressed="true"><b data-i18n="sndLbl">Âm thanh</b><span class="c" id="sndTxt">Đang bật</span></button>
     </div>
+    <div class="views"><b data-i18n="viewLbl">Khung phụ</b><span data-i18n="viewDesc">Bật để có cảm giác bị đốc thúc; tắt để tập trung giải quyết vấn đề.</span><div class="vts"><button type="button" class="vt" data-view="chat" aria-pressed="true"></button><button type="button" class="vt" data-view="meet" aria-pressed="true"></button><button type="button" class="vt" data-view="cs" aria-pressed="true"></button></div></div>
     <p class="ask" data-i18n="chooseMode">Chọn chế độ để bắt đầu:</p>
     <div class="levels">
       <button class="level" type="button" data-mode="sec"><b data-i18n="gmSec">Bảo mật</b><span data-i18n="gmSecDesc">Tìm lỗ hổng trong code PHP và vá trước khi bị khai thác tiếp.</span><span class="prog">0/13</span></button>
@@ -87,16 +89,18 @@
 
 <div id="ptimer" hidden><div id="pbar"><i></i></div><div class="pill"><b id="ptime">02:00</b><span id="pstats"></span></div></div>
 
+<div id="viewMenu" hidden><div class="vts"><button type="button" class="vt" data-view="chat" aria-pressed="true"></button><button type="button" class="vt" data-view="meet" aria-pressed="true"></button><button type="button" class="vt" data-view="cs" aria-pressed="true"></button></div></div>
+
 <div id="meet" hidden></div>
 
 <div id="chat" hidden>
-  <header><b id="chatTitleTxt" data-i18n="chatTitle">Chat chăm sóc khách hàng</b><span id="chatStats"></span></header>
+  <header><b id="chatTitleTxt" data-i18n="chatTitle">Chat chăm sóc khách hàng</b><span id="chatStats"></span><button type="button" class="px" data-view-off="chat" aria-label="Ẩn khung này">×</button></header>
   <p id="chatEmpty" data-i18n="chatEmpty">Chưa có tin nhắn nào.</p>
   <div id="chatBody" tabindex="0" role="log" aria-labelledby="chatTitleTxt"></div>
   <div id="chatMore" hidden></div>
 </div>
 
-<div id="pip" hidden><canvas id="pipCanvas"></canvas><span data-i18n="pipLbl">Đội chăm sóc khách hàng</span></div>
+<div id="pip" hidden><canvas id="pipCanvas"></canvas><span data-i18n="pipLbl">Đội chăm sóc khách hàng</span><button type="button" class="px" data-view-off="cs" aria-label="Ẩn khung này">×</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/core.js"></script>

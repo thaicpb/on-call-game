@@ -284,3 +284,20 @@ body.theme-office .brand small{color:var(--ink)}
 /* Thẻ mở đầu và thẻ kết thúc cao hơn màn hình thì cuộn được, không bị cắt mất hai đầu */
 .overlay{overflow-y:auto;align-items:flex-start}
 .overlay .card{margin:auto}
+
+/* Công tắc bật tắt ba khung phụ */
+.views{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.views b{font-family:var(--f-display);font-size:15px}
+.views>span{font-size:12.5px;color:var(--muted)}
+.vts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.vt{background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--muted)}
+.vt:hover{border-color:var(--muted)}
+.vt[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+#viewBtn{pointer-events:auto;cursor:pointer}
+#viewBtn:hover{border-color:var(--muted)}
+#viewMenu{position:fixed;top:66px;right:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 10px 30px #000a}
+#viewMenu[hidden]{display:none}
+#viewMenu .vts{margin:0;flex-direction:column;align-items:stretch}
+.px{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:#0b1420cc;color:var(--ink);font-size:15px;line-height:1;padding:0;pointer-events:auto}
+.px:hover{border-color:var(--bad);color:var(--bad)}
+#chat header,#meet header{position:relative;padding-right:34px}
