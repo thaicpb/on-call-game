@@ -1,33 +1,37 @@
-# On-Call ca trực đêm
+# On-Call: Night Shift
 
-Game 3D chạy trên trình duyệt để vừa chơi vừa học bảo mật và sửa bug PHP.
+**English** | [Tiếng Việt](README.vi.md) | [日本語](README.ja.md)
 
-Bạn là kỹ sư trực đêm trong phòng server. Khi một máy nháy đỏ, bạn tới kiểm tra, đọc log để tìm dấu hiệu bất thường, chỉ ra dòng code lỗi, chọn bản vá rồi xem traffic phát lại để biết bản vá có chặn được tấn công mà không làm hỏng chức năng. Xử lý xong nhận XP và credit.
+A 3D browser game for learning web security and PHP bug fixing by playing.
 
-Game có 13 sự cố, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition, type juggling và vài bug đặc thù của PHP 7.4.
+You are the engineer on call in a server room at night. When a machine flashes red, you walk over, read the log to spot what is abnormal, point out the faulty line of code, choose a patch, then watch the replayed traffic to see whether the patch blocks the attack without breaking the feature. Resolving an incident earns XP and credits.
 
-Giao diện và nội dung sự cố có 3 ngôn ngữ: tiếng Việt, tiếng Nhật và tiếng Anh. Chọn ở màn mở đầu hoặc bằng nút Ngôn ngữ trên thanh trên cùng.
+The game has 13 incidents, including SQL injection, XSS, IDOR, CSRF, path traversal, malicious file upload, command injection, SSRF, mass assignment, race condition, type juggling, and a few bugs specific to PHP 7.4.
 
-## Hình ảnh
+The interface and incident content are available in three languages: Vietnamese, Japanese, and English. Choose one on the opening screen or with the Language button in the top bar.
 
-Phòng server, một máy đang báo động:
+## Screenshots
 
-![Phòng server với máy web-01 đang báo động](docs/phong-server.jpg)
+The screenshots show the Vietnamese interface.
 
-Điều tra log để tìm request tấn công:
+The server room, with one machine raising an alert:
 
-![Cửa sổ sự cố ở bước điều tra log](docs/dieu-tra-log.jpg)
+![Server room with machine web-01 raising an alert](docs/phong-server.jpg)
 
-Phát lại traffic sau khi triển khai một bản vá chưa đủ:
+Investigating the log to find the attack request:
 
-![Kết quả phát lại traffic với một request tấn công còn lọt](docs/phat-lai-traffic.jpg)
+![Incident window at the log investigation step](docs/dieu-tra-log.jpg)
 
-## Cách chạy
+Replaying traffic after deploying a patch that is not enough:
+
+![Traffic replay with one attack request still getting through](docs/phat-lai-traffic.jpg)
+
+## Running
 
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Mở http://127.0.0.1:8765/ trong trình duyệt. Cần có mạng để tải Three.js và font.
+Open http://127.0.0.1:8765/ in a browser. A network connection is needed to load Three.js and the fonts.
 
-Di chuyển bằng `W` `A` `S` `D` hoặc bấm vào sàn, nhấn `E` để kiểm tra máy đang báo động.
+Move with `W` `A` `S` `D` or by clicking the floor, and press `E` to inspect the alerting machine.
