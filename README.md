@@ -1,40 +1,50 @@
-# On-Call: Night Shift
+# On-Call
 
 **English** | [Tiếng Việt](README.vi.md) | [日本語](README.ja.md)
 
 **Play it in your browser: https://thaicpb.github.io/on-call-game/**
 
-A 3D browser game for learning web security and PHP bug fixing by playing.
+A 3D browser game for learning web security, performance tuning and incident response by playing.
 
-You are the engineer on call in a server room at night. When a machine flashes red, you walk over, read the log to spot what is abnormal, point out the faulty line of code, choose a patch, then watch the replayed traffic to see whether the patch blocks the attack without breaking the feature. Resolving an incident earns XP and credits.
+You are the engineer on call. When an alert fires, you investigate it, find the cause, apply a fix and watch the result. Resolving an incident earns XP and credits; wrong choices cost system stability.
 
-The game has three modes:
+## Settings
 
-- **Security** (13 incidents): SQL injection, XSS, IDOR, CSRF, path traversal, malicious file upload, command injection, SSRF, mass assignment, race condition, type juggling, and a few bugs specific to PHP 7.4.
-- **Performance** (8 incidents): N+1 queries, missing index, running out of memory, session locking, external calls without a timeout, heavy work inside the request, cache stampede, and deep OFFSET pagination.
-- **Overload** (4 scenarios): a real-time load simulation. You watch a monitoring dashboard (traffic, CPU, busy workers, error rate) and choose among actions such as adding web nodes, enabling a cache, rate limiting, a circuit breaker, rolling back a deploy, or killing a slow query. Each action has a cost and a delay, and the score is the share of requests served.
+Choose one on the opening screen. The incidents are the same in both.
 
-The game has two settings, chosen on the opening screen: a **server room** at night, where you walk to the machine that raises the alert, and a daytime **office**, where you sit at your desk, join an incident call with teammates and share your screen while they comment on each step.
+- **Server room (night):** you walk between the racks to the machine that raises the alert and work on it there.
+- **Office (day):** you sit at your desk with teammates around you. When your desk raises an alert you join an incident call, share your screen, and your teammates comment on each step. Their faces change with how it is going.
 
-**Time pressure** is an option you can turn on for any mode. Each incident gets a countdown, customer complaints and phone calls pile up at the support desks, and the alarm grows louder as time runs out. If the timer hits zero, the system goes down and you have to restart the incident. Sound can be turned off.
+## Modes
 
-The interface and incident content are available in three languages: Vietnamese, Japanese, and English. Choose one on the opening screen or with the Language button in the top bar.
+- **Security** (13 incidents): read the log, point out the vulnerable line of PHP, choose a patch, then watch replayed traffic to see whether attacks are blocked and legitimate requests still work. Covers SQL injection, XSS, IDOR, CSRF, path traversal, malicious file upload, command injection, SSRF, mass assignment, race condition, type juggling, and a few bugs specific to PHP 7.4.
+- **Performance** (8 incidents): the same four steps, with slow query logs and traces as evidence and before-and-after measurements as the result. Covers N+1 queries, missing index, running out of memory, session locking, external calls without a timeout, heavy work inside the request, cache stampede, and deep OFFSET pagination.
+- **Overload** (4 scenarios): a real-time load simulation. You watch a monitoring dashboard (traffic, CPU, busy workers, error rate) and choose among actions such as adding web nodes, enabling a cache, rate limiting, a circuit breaker, rolling back a deploy, or killing a slow query. Each action has a cost and a delay. You pass when the system is stable at the end; the share of requests served decides how much XP you earn.
+
+## Options
+
+- **Time pressure:** each incident gets a countdown. Customer complaints pile up in a support chat, phones ring at the support desks, and the alarm grows louder as time runs out. If the system is still broken when time is up, it goes down and you restart that incident. Sound can be turned off.
+- **Languages:** the interface and all incident content are available in Vietnamese, Japanese and English. Switch on the opening screen or with the Language button in the top bar.
 
 ## Screenshots
 
 The screenshots show the Vietnamese interface.
 
-The server room, with one machine raising an alert:
+Server room, with one machine raising an alert:
 
-![Server room with machine web-01 raising an alert](docs/phong-server.jpg)
-
-Investigating the log to find the attack request:
-
-![Incident window at the log investigation step](docs/dieu-tra-log.jpg)
+![Server room at night with machine web-01 raising an alert](docs/phong-server.jpg)
 
 Replaying traffic after deploying a patch that is not enough:
 
 ![Traffic replay with one attack request still getting through](docs/phat-lai-traffic.jpg)
+
+Office, with the on-call desk raising an alert:
+
+![Daytime office with desk islands, the support team and the on-call desk raising an alert](docs/van-phong.jpg)
+
+Overload mode in the office with time pressure on: the dashboard in the middle, the support chat on the left, the incident call and the support team on the right:
+
+![Overload dashboard with the support chat, the incident call panel and the support team view](docs/hop-su-co.jpg)
 
 ## Running
 
@@ -46,4 +56,14 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 Open http://127.0.0.1:8765/ in a browser. A network connection is needed to load Three.js and the fonts.
 
-Move with `W` `A` `S` `D` or by clicking the floor, and press `E` to inspect the alerting machine.
+## Controls
+
+- Move with `W` `A` `S` `D`, the arrow keys, or by clicking the floor.
+- Press `E` next to the alerting machine (server room) or your desk (office) to start working on the incident. In the office, the "Join the incident call" button walks you to your desk.
+- `Esc` closes the incident window.
+
+## Notes
+
+- Nothing is executed for real. Patch results and measurements are written by hand for each choice, and the overload mode uses a simplified load model.
+- The code samples target PHP 7.4.
+- Progress is not saved between page loads; only the chosen language is remembered.

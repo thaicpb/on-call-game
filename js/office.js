@@ -9,6 +9,7 @@
    ============================================================ */
 Object.assign(UI.vi, {
   themeLbl:'Bối cảnh', thServer:'Phòng server', thOffice:'Văn phòng', brandSubOffice:'Ca trực ngày · văn phòng tầng cao',
+  introP1Office:'Giữa giờ làm việc. Bạn là kỹ sư trực sự cố của nhóm. Khi bàn của bạn báo động, hãy vào họp với đồng đội và xử lý trước khi sự cố lan rộng.',
   themeDesc:'Phòng server ban đêm, hoặc văn phòng ban ngày nơi cả nhóm họp trực tuyến để xử lý sự cố.',
   joinBtn:'Vào họp sự cố', callTitle:'Họp sự cố', callLeave:'Rời cuộc họp', callMic:'Mic bật', callCam:'Camera bật', callShare:'Bạn đang chia sẻ màn hình',
   role_lead:'Trưởng nhóm', role_be:'Backend', role_dba:'DBA', role_cs:'CSKH', role_you:'Bạn',
@@ -26,6 +27,7 @@ Object.assign(UI.vi, {
 });
 Object.assign(UI.en, {
   themeLbl:'Setting', thServer:'Server room', thOffice:'Office', brandSubOffice:'Day shift · high-rise office',
+  introP1Office:'It is the middle of the working day. You are the engineer on call for the team. When your desk raises an alert, join the call with your teammates and handle the incident before it spreads.',
   themeDesc:'A server room at night, or a daytime office where the team handles the incident together on a video call.',
   joinBtn:'Join the incident call', callTitle:'Incident call', callLeave:'Leave call', callMic:'Mic on', callCam:'Camera on', callShare:'You are sharing your screen',
   role_lead:'Team lead', role_be:'Backend', role_dba:'DBA', role_cs:'Support', role_you:'You',
@@ -43,6 +45,7 @@ Object.assign(UI.en, {
 });
 Object.assign(UI.ja, {
   themeLbl:'舞台', thServer:'サーバールーム', thOffice:'オフィス', brandSubOffice:'日中当番 · 高層オフィス',
+  introP1Office:'日中の勤務時間帯。あなたはチームの当番エンジニアです。自席でアラートが鳴ったら、チームメイトとのミーティングに参加し、被害が広がる前に対処してください。',
   themeDesc:'夜のサーバールーム、またはチームがビデオ会議で一緒にインシデントに対応する昼間のオフィス。',
   joinBtn:'インシデント対応に参加', callTitle:'インシデント対応ミーティング', callLeave:'退出', callMic:'マイクオン', callCam:'カメラオン', callShare:'画面を共有中',
   role_lead:'チームリーダー', role_be:'バックエンド', role_dba:'DBA', role_cs:'サポート', role_you:'あなた',
@@ -249,6 +252,8 @@ function themeHud(){
   $('themeBtn').setAttribute('aria-pressed', String(S.theme === 'office'));
   $('joinBtn').textContent = tx('joinBtn');
   document.querySelector('[data-i18n="brandSub"]').textContent = tx(S.theme === 'office' ? 'brandSubOffice' : 'brandSub');
+  // Lời giới thiệu ở màn mở đầu cũng đổi theo bối cảnh đang chọn
+  document.querySelector('[data-i18n="introP1"]').textContent = tx(S.theme === 'office' ? 'introP1Office' : 'introP1');
 }
 $('themeBtn').onclick = () => { applyTheme(S.theme === 'office' ? 'server' : 'office'); hud(); };
 $('joinBtn').onclick = () => { if (!busy() && officeStation.state === 'alert') { target = officeStation.front.clone(); pending = officeStation; } };
