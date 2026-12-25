@@ -13,6 +13,7 @@ Object.assign(UI.vi, {
   sndLbl:'Âm thanh', optOn:'Đang bật', optOff:'Đang tắt',
   prSafe:'Đã vá, đang theo dõi', prStats:'Request hỏng {0}% · Tin nhắn chờ {1} · Cuộc gọi chờ {2}',
   downTitle:'Hệ thống đã sập', downMsg:'Hết giờ mà hệ thống vẫn chưa hoạt động lại bình thường. Đội chăm sóc khách hàng còn {0} tin nhắn và {1} cuộc gọi chưa kịp trả lời.',
+  pipLbl:'Đội chăm sóc khách hàng',
   downRetry:'Khởi động lại và thử lại', wallDown:'HỆ THỐNG ĐÃ SẬP', supportSign:'CSKH', feedAgent:'CSKH: ',
   prComplaints:['Tôi không thanh toán được!', 'Trang web bị treo rồi à?', 'Đơn hàng của tôi đâu?', 'Lỗi 500 liên tục!', 'Tôi bị trừ tiền hai lần!', 'Không đăng nhập được.', 'Bao giờ mới sửa xong?', 'Tôi sẽ chuyển sang bên khác.', 'Trang tải mãi không xong.', 'Gọi mãi không ai nghe máy!'],
   prReplies:['Dạ, em xin lỗi anh chị ạ!', 'Bên em đang xử lý gấp ạ.', 'Anh chị vui lòng chờ thêm chút ạ.', 'Em rất tiếc về sự cố này ạ.', 'Kỹ thuật đang khắc phục ạ.']
@@ -22,6 +23,7 @@ Object.assign(UI.en, {
   sndLbl:'Sound', optOn:'On', optOff:'Off',
   prSafe:'Patched, monitoring', prStats:'Failing requests {0}% · Messages waiting {1} · Calls waiting {2}',
   downTitle:'The system is down', downMsg:'Time ran out and the system was still not working normally. The support team still has {0} messages and {1} calls unanswered.',
+  pipLbl:'Customer support',
   downRetry:'Restart and try again', wallDown:'SYSTEM DOWN', supportSign:'SUPPORT', feedAgent:'Support: ',
   prComplaints:['I cannot pay!', 'Is the site frozen?', 'Where is my order?', 'Error 500 again and again!', 'I was charged twice!', 'I cannot log in.', 'When will this be fixed?', 'I am switching to a competitor.', 'The page never finishes loading.', 'Nobody answers the phone!'],
   prReplies:['We are very sorry!', 'We are working on it right now.', 'Please bear with us a little longer.', 'We apologize for the trouble.', 'Engineering is fixing it.']
@@ -31,6 +33,7 @@ Object.assign(UI.ja, {
   sndLbl:'サウンド', optOn:'オン', optOff:'オフ',
   prSafe:'修正済み、監視中', prStats:'失敗リクエスト {0}% · 未対応メッセージ {1} · 待機中の電話 {2}',
   downTitle:'システムが停止しました', downMsg:'システムが正常に戻らないまま時間切れになりました。サポートチームには未対応のメッセージが{0}件、電話が{1}件残っています。',
+  pipLbl:'カスタマーサポート',
   downRetry:'再起動してやり直す', wallDown:'システム停止', supportSign:'サポート', feedAgent:'サポート: ',
   prComplaints:['決済できません！', 'サイトが固まっていますか？', '注文はどうなりましたか？', '500エラーばかりです！', '二重に請求されました！', 'ログインできません。', 'いつ直りますか？', '他社に乗り換えます。', 'ページがいつまでも開きません。', '電話がつながりません！'],
   prReplies:['大変申し訳ございません！', 'ただいま至急対応しております。', 'もう少々お待ちください。', 'ご迷惑をおかけしております。', '技術チームが復旧作業中です。']
@@ -134,6 +137,38 @@ function prBubble(a, text){
 }
 const prPick = key => { const l = tx(key); return l[Math.random()*l.length|0]; };
 
+/* ---------- Khung hình phụ: máy quay riêng chiếu khu chăm sóc khách hàng ----------
+   Máy quay chính đi theo nhân vật, nên khi nhân vật ở xa hoặc đang mở cửa sổ sự cố thì không
+   thấy đội chăm sóc khách hàng. Khung này vẽ cảnh đó vào một góc của canvas chính rồi chép
+   sang canvas nhỏ nằm trên cùng, trước khi cảnh chính được vẽ đè lên. */
+const prCam = new T.PerspectiveCamera(40, 300/188, .1, 60);
+prCam.position.set(-8.5, 4.6, 14); prCam.lookAt(-8.5, 1.6, 6.6);
+const prProbe = new T.Vector3(), prSize = new T.Vector2();
+function pressureInset(){
+  const el = $('pip');
+  let show = S.pressure && S.started && PR.state !== 'idle' && !$('intro').classList.contains('on');
+  if (show && !modalOpen() && !SYSTEM_DOWN) {
+    // Khu chăm sóc khách hàng đang nằm rõ trong khung hình chính thì không cần khung phụ.
+    prProbe.set(-8.5, 1, 6.6).project(camera);
+    if (Math.abs(prProbe.x) < .72 && Math.abs(prProbe.y) < .72) show = false;
+  }
+  el.hidden = !show;
+  if (!show) return;
+  el.classList.toggle('hot', PR.level > .6 || SYSTEM_DOWN);
+  const cv = $('pipCanvas'), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  const dpr = renderer.getPixelRatio(), pw = Math.round(w*dpr), ph = Math.round(h*dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; prCam.aspect = w/h; prCam.updateProjectionMatrix(); }
+  renderer.getSize(prSize);
+  renderer.setScissorTest(true); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
+  renderer.shadowMap.autoUpdate = false;
+  renderer.render(scene, prCam);
+  renderer.shadowMap.autoUpdate = true;
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, prSize.x, prSize.y);
+  const src = renderer.domElement;
+  cv.getContext('2d').drawImage(src, 0, src.height-ph, pw, ph, 0, 0, pw, ph);
+}
+
 /* ---------- Bảng tin trên màn hình ---------- */
 function prFeed(text, reply){
   const f = $('feed'), d = document.createElement('div');
@@ -157,8 +192,7 @@ function pressureStop(ok){
 }
 // Trả lời sai làm mất thêm thời gian (n giây).
 function pressureHit(n){ if (PR.state === 'run') PR.left -= n; }
-// Quá tải: chỉ coi là sập khi hết giờ mà hệ thống vẫn đang hỏng. Nếu đã ổn định trở lại nhưng
-// chưa đạt mục tiêu tích luỹ thì chỉ là chưa đạt, người chơi chạy lại kịch bản như bình thường.
+// Quá tải: chỉ coi là sập khi hết giờ mà hệ thống vẫn đang hỏng (kịch bản không qua).
 function pressureSimEnd(pass, recovered){ if (PR.state === 'sim' && !pass && !recovered) pressureFail(); }
 function pressureFail(){
   PR.state = 'down'; PR.downT = 0; PR.shown = false; SYSTEM_DOWN = true;
@@ -313,4 +347,5 @@ function pressureUpdate(dt, now){
       $('down').classList.add('on'); $('downBtn').focus();
     }
   }
+  pressureInset();
 }

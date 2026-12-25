@@ -9,9 +9,9 @@
 // Chuỗi giao diện của chế độ này, gộp vào từ điển chung để dùng tx().
 Object.assign(UI.vi, {
   gmLoad:'Quá tải', gmLoadDesc:'Hệ thống đang quá tải theo thời gian thực. Đọc số liệu, chọn đúng hành động trước khi sập.',
-  simHow:'Mô phỏng chạy {0} nhịp. Mục tiêu: phục vụ được ít nhất {1}% request. Ngân sách: {2} điểm. Bạn có thể tạm dừng để suy nghĩ, hành động vẫn bấm được khi đang dừng.',
+  simHow:'Mô phỏng chạy {0} nhịp. Để qua, hệ thống phải hoạt động ổn định khi kết thúc. Phục vụ được từ {1}% request trở lên thì nhận đủ XP. Ngân sách: {2} điểm. Bạn có thể tạm dừng để suy nghĩ, hành động vẫn bấm được khi đang dừng.',
   simStart:'Bắt đầu mô phỏng', simPause:'Tạm dừng', simResume:'Chạy tiếp', simRetry:'Chạy lại kịch bản',
-  simTime:'Nhịp {0}/{1}', simAvail:'Phục vụ được {0}% (mục tiêu {1}%)', simBudget:'Ngân sách còn {0} điểm',
+  simTime:'Nhịp {0}/{1}', simAvail:'Phục vụ được {0}% (mốc đủ XP {1}%)', simBudget:'Ngân sách còn {0} điểm',
   lgTraffic:'Traffic đến', lgServed:'Phục vụ được',
   mTraffic:'Traffic đến', mServed:'Phục vụ được', mNodes:'Máy web', mWebCpu:'CPU web', mWorkers:'Worker bận', mDbCpu:'CPU DB', mErr:'Lỗi và rớt', mP95:'p95',
   unitRps:'{0} req/s', simActions:'Hành động', simLog:'Nhật ký',
@@ -28,16 +28,16 @@ Object.assign(UI.vi, {
   logNoBudget:'Không đủ ngân sách cho hành động "{0}".',
   logNoRollback:'Rollback xong nhưng số liệu không đổi: bản đang chạy không phải nguyên nhân.',
   logNoKill:'Không có query chậm nào để kill.',
-  resPass:'Hệ thống trụ vững.', resFail:'Chưa đạt mục tiêu.',
-  resRecovered:'Hệ thống đã ổn định trở lại, nhưng thời gian gián đoạn quá dài nên tổng số request phục vụ được còn thấp.',
-  resAvail:'Bạn phục vụ được {0}% request. Mục tiêu là {1}%.', resSpent:'Đã dùng {0}/{1} điểm ngân sách.',
+  resPass:'Hệ thống trụ vững.', resFail:'Hệ thống chưa hồi phục.', resSlow:'Đã khắc phục, nhưng hơi chậm.',
+  resSlowWhy:'Hệ thống đã ổn định trở lại nên kịch bản được tính là qua. Phần request bị mất trước khi bạn khắc phục kéo tỉ lệ xuống dưới mục tiêu, nên XP thấp hơn.',
+  resAvail:'Bạn phục vụ được {0}% request. Mốc nhận đủ XP là {1}%.', resSpent:'Đã dùng {0}/{1} điểm ngân sách.',
   resActions:'Hành động của bạn', resNone:'Bạn không thực hiện hành động nào.', tagGood:'Đúng hướng', tagWaste:'Không cần thiết'
 });
 Object.assign(UI.en, {
   gmLoad:'Overload', gmLoadDesc:'The system is overloading in real time. Read the metrics and pick the right action before it goes down.',
-  simHow:'The simulation runs for {0} ticks. Goal: serve at least {1}% of requests. Budget: {2} points. You can pause to think, and actions still work while paused.',
+  simHow:'The simulation runs for {0} ticks. To pass, the system must be stable when it ends. Serve at least {1}% of requests to earn full XP. Budget: {2} points. You can pause to think, and actions still work while paused.',
   simStart:'Start simulation', simPause:'Pause', simResume:'Resume', simRetry:'Run the scenario again',
-  simTime:'Tick {0}/{1}', simAvail:'Served {0}% (goal {1}%)', simBudget:'Budget left: {0} points',
+  simTime:'Tick {0}/{1}', simAvail:'Served {0}% (full XP at {1}%)', simBudget:'Budget left: {0} points',
   lgTraffic:'Incoming traffic', lgServed:'Served',
   mTraffic:'Incoming traffic', mServed:'Served', mNodes:'Web nodes', mWebCpu:'Web CPU', mWorkers:'Busy workers', mDbCpu:'DB CPU', mErr:'Errors and drops', mP95:'p95',
   unitRps:'{0} req/s', simActions:'Actions', simLog:'Event log',
@@ -54,16 +54,16 @@ Object.assign(UI.en, {
   logNoBudget:'Not enough budget for "{0}".',
   logNoRollback:'Rollback finished but the metrics did not change: the running version is not the cause.',
   logNoKill:'There is no slow query to kill.',
-  resPass:'The system held.', resFail:'Goal not reached.',
-  resRecovered:'The system is stable again, but the outage lasted too long, so the total share of requests served is still low.',
-  resAvail:'You served {0}% of requests. The goal is {1}%.', resSpent:'Used {0}/{1} budget points.',
+  resPass:'The system held.', resFail:'The system has not recovered.', resSlow:'Fixed, but a bit slow.',
+  resSlowWhy:'The system is stable again, so the scenario counts as passed. The requests lost before your fix pulled the share below the mark, so you earn less XP.',
+  resAvail:'You served {0}% of requests. The mark for full XP is {1}%.', resSpent:'Used {0}/{1} budget points.',
   resActions:'Your actions', resNone:'You took no action.', tagGood:'On target', tagWaste:'Not needed'
 });
 Object.assign(UI.ja, {
   gmLoad:'過負荷', gmLoadDesc:'システムがリアルタイムで過負荷になっていきます。メトリクスを読み、落ちる前に正しい対応を選びます。',
-  simHow:'シミュレーションは{0}ティック続きます。目標: リクエストの{1}%以上を処理すること。予算: {2}ポイント。一時停止して考えることができ、停止中も操作できます。',
+  simHow:'シミュレーションは{0}ティック続きます。クリア条件は、終了時にシステムが安定していることです。リクエストの{1}%以上を処理できればXPを満額獲得できます。予算: {2}ポイント。一時停止して考えることができ、停止中も操作できます。',
   simStart:'シミュレーション開始', simPause:'一時停止', simResume:'再開', simRetry:'シナリオをやり直す',
-  simTime:'ティック {0}/{1}', simAvail:'処理率 {0}%（目標 {1}%）', simBudget:'残り予算 {0}ポイント',
+  simTime:'ティック {0}/{1}', simAvail:'処理率 {0}%（XP満額 {1}%）', simBudget:'残り予算 {0}ポイント',
   lgTraffic:'流入トラフィック', lgServed:'処理できた分',
   mTraffic:'流入トラフィック', mServed:'処理できた分', mNodes:'Webサーバー', mWebCpu:'Web CPU', mWorkers:'稼働中ワーカー', mDbCpu:'DB CPU', mErr:'エラーと破棄', mP95:'p95',
   unitRps:'{0} req/s', simActions:'対応', simLog:'イベントログ',
@@ -80,9 +80,9 @@ Object.assign(UI.ja, {
   logNoBudget:'「{0}」に必要な予算が足りません。',
   logNoRollback:'ロールバックは完了しましたが、メトリクスは変わりません。稼働中のバージョンは原因ではありません。',
   logNoKill:'killできるスロークエリはありません。',
-  resPass:'システムは持ちこたえました。', resFail:'目標未達です。',
-  resRecovered:'システムは安定を取り戻しましたが、障害の時間が長すぎたため、処理できたリクエストの合計はまだ低いままです。',
-  resAvail:'リクエストの{0}%を処理しました。目標は{1}%です。', resSpent:'予算 {0}/{1}ポイントを使用しました。',
+  resPass:'システムは持ちこたえました。', resFail:'システムは復旧していません。', resSlow:'復旧しましたが、少し時間がかかりました。',
+  resSlowWhy:'システムは安定を取り戻したため、このシナリオはクリアです。復旧までに失われたリクエストの分だけ処理率が基準を下回ったため、獲得XPは少なくなります。',
+  resAvail:'リクエストの{0}%を処理しました。XP満額の基準は{1}%です。', resSpent:'予算 {0}/{1}ポイントを使用しました。',
   resActions:'あなたの対応', resNone:'何も対応しませんでした。', tagGood:'的確', tagWaste:'不要'
 });
 
@@ -166,11 +166,13 @@ function simStep(){
   if (s.t >= inc.ticks) {
     s.over = true; stopSim();
     const avail = s.sumS/s.sumT*100;
-    s.pass = Math.round(avail) >= inc.target;               // cùng cách làm tròn với số hiển thị
-    // Hệ thống được coi là đã hồi phục nếu 5 nhịp cuối gần như không còn request hỏng.
+    // Qua hay trượt xét theo trạng thái lúc kết thúc: 5 nhịp cuối phục vụ được từ 90% request trở lên
+    // nghĩa là hệ thống đã ổn định. Tỉ lệ tích luỹ cả phiên chỉ quyết định mức XP.
     const tail = s.hist.slice(-5), tT = tail.reduce((a, p) => a+p[0], 0), tS = tail.reduce((a, p) => a+p[1], 0);
     s.recovered = tS/tT >= .9;
-    s.xp = Math.round(100+(avail-inc.target)*2+s.budget/2);
+    s.pass = s.recovered;
+    s.onTarget = Math.round(avail) >= inc.target;           // cùng cách làm tròn với số hiển thị
+    s.xp = s.onTarget ? Math.round(100+(avail-inc.target)*2+s.budget/2) : Math.max(40, Math.round(80-(inc.target-avail)*2));
     if (!s.pass) penalty(8);
     renderSim();
     pressureSimEnd(s.pass, s.recovered);
@@ -189,7 +191,7 @@ function renderSim(){
   } else if (sim.over) {
     const avail = Math.round(sim.sumS/sim.sumT*100);
     h += '<canvas id="sim-chart" class="chart"></canvas>'+
-      '<div class="fb '+(sim.pass ? 'ok' : 'no')+'"><b>'+tx(sim.pass ? 'resPass' : 'resFail')+'</b> '+tx('resAvail', avail, inc.target)+' '+tx('resSpent', inc.budget-sim.budget, inc.budget)+(!sim.pass && sim.recovered ? ' '+tx('resRecovered') : '')+'</div>'+
+      '<div class="fb '+(sim.pass ? 'ok' : 'no')+'"><b>'+tx(!sim.pass ? 'resFail' : sim.onTarget ? 'resPass' : 'resSlow')+'</b> '+tx('resAvail', avail, inc.target)+' '+tx('resSpent', inc.budget-sim.budget, inc.budget)+(sim.pass && !sim.onTarget ? ' '+tx('resSlowWhy') : '')+'</div>'+
       '<p class="ask">'+tx('resActions')+'</p>'+
       (sim.used.length ? '<div class="used">'+sim.used.map(id => '<span class="chipx '+(inc.useful.includes(id) ? 'good' : 'waste')+'">'+esc(tx('act_'+id))+' · '+tx(inc.useful.includes(id) ? 'tagGood' : 'tagWaste')+'</span>').join('')+'</div>' : '<p class="note">'+tx('resNone')+'</p>')+
       '<div class="fb tip">'+esc(sim.pass ? inc.verdict : inc.hint)+'</div>';
