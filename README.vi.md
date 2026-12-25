@@ -2,6 +2,8 @@
 
 [English](README.md) | **Tiếng Việt** | [日本語](README.ja.md)
 
+**Chơi ngay trên trình duyệt: https://thaicpb.github.io/on-call-game/**
+
 Game 3D chạy trên trình duyệt để vừa chơi vừa học bảo mật và sửa bug PHP.
 
 Bạn là kỹ sư trực đêm trong phòng server. Khi một máy nháy đỏ, bạn tới kiểm tra, đọc log để tìm dấu hiệu bất thường, chỉ ra dòng code lỗi, chọn bản vá rồi xem traffic phát lại để biết bản vá có chặn được tấn công mà không làm hỏng chức năng. Xử lý xong nhận XP và credit.
@@ -31,6 +33,8 @@ Phát lại traffic sau khi triển khai một bản vá chưa đủ:
 ![Kết quả phát lại traffic với một request tấn công còn lọt](docs/phat-lai-traffic.jpg)
 
 ## Cách chạy
+
+Game được đưa lên GitHub Pages tại https://thaicpb.github.io/on-call-game/. Để chạy trên máy:
 
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1

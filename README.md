@@ -2,6 +2,8 @@
 
 **English** | [Tiếng Việt](README.vi.md) | [日本語](README.ja.md)
 
+**Play it in your browser: https://thaicpb.github.io/on-call-game/**
+
 A 3D browser game for learning web security and PHP bug fixing by playing.
 
 You are the engineer on call in a server room at night. When a machine flashes red, you walk over, read the log to spot what is abnormal, point out the faulty line of code, choose a patch, then watch the replayed traffic to see whether the patch blocks the attack without breaking the feature. Resolving an incident earns XP and credits.
@@ -33,6 +35,8 @@ Replaying traffic after deploying a patch that is not enough:
 ![Traffic replay with one attack request still getting through](docs/phat-lai-traffic.jpg)
 
 ## Running
+
+The game is published with GitHub Pages at https://thaicpb.github.io/on-call-game/. To run it locally:
 
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1
