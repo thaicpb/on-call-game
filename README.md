@@ -21,7 +21,9 @@ Sau đó mở http://127.0.0.1:8765/ trong trình duyệt.
 
 ## Cấp độ
 
-Chọn khi bắt đầu, đổi được bất cứ lúc nào bằng nút Cấp độ trên thanh trên cùng.
+**Cấp độ Nâng cao đang tạm tắt.** Game hiện chỉ chạy cấp độ Cơ bản. Mã của cấp độ Nâng cao vẫn nằm trong `index.html`; đặt `HARD_ENABLED = true` để bật lại.
+
+Khi bật, cấp độ được chọn lúc bắt đầu và đổi được bằng nút Cấp độ trên thanh trên cùng.
 
 - **Cơ bản**: ở bước Vá, chọn 1 trong 3 bản vá có sẵn.
 - **Nâng cao**: ở bước Vá, tự gõ code PHP để sửa file lỗi. XP gấp đôi. Có gợi ý (mỗi gợi ý trừ 10 XP) và lời giải mẫu sau 2 lần triển khai hỏng (chỉ nhận 40 XP).

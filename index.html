@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>On-Call ca trực đêm</title>
-<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá hoặc tự gõ code sửa ở cấp độ nâng cao, rồi xem traffic phát lại để nhận XP. Có tám sự cố: SQL injection, XSS, IDOR, batch job bị crash, path traversal, CSRF, upload file độc hại và lưu mật khẩu bằng MD5. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
+<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có tám sự cố: SQL injection, XSS, IDOR, batch job bị crash, path traversal, CSRF, upload file độc hại và lưu mật khẩu bằng MD5. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -168,7 +168,7 @@ button.ln:hover:not(:disabled){background:#22364a}
     <ol>
       <li><b>Điều tra</b>: đọc log, chỉ ra dòng bất thường.</li>
       <li><b>Tìm lỗi</b>: chỉ ra dòng code PHP gây ra sự cố.</li>
-      <li><b>Vá</b>: chọn bản vá, hoặc tự viết code sửa ở cấp độ Nâng cao.</li>
+      <li><b>Vá</b>: chọn bản vá. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</li>
       <li><b>Theo dõi</b>: xem traffic phát lại. Tấn công phải bị chặn, request hợp lệ phải vẫn chạy.</li>
     </ol>
     <p>Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
@@ -653,6 +653,8 @@ $hash = md5($password);`,
    Mỗi mục: task (đề bài), hints, rows ([kết quả đạt, kết quả hỏng] cho
    từng request trong replay), grade(c) trả {rows, why, notes}, sol (lời giải mẫu).
    ============================================================ */
+// Tạm tắt cấp độ Nâng cao. Đặt true để bật lại: nút chọn cấp độ và khung soạn code sẽ hiện trở lại.
+const HARD_ENABLED = false;
 const t = (c, re) => re.test(c);
 const HARD = {
 sqli:{
@@ -1451,7 +1453,7 @@ function showOutro(){
    ============================================================ */
 $('intro').addEventListener('click', e => {
   const b = e.target.closest('[data-level]'); if (!b) return;
-  S.level = b.dataset.level; S.started = true; $('intro').classList.remove('on'); hud();
+  S.level = HARD_ENABLED ? b.dataset.level : 'easy'; S.started = true; $('intro').classList.remove('on'); hud();
   if (active < 0) setTimeout(raise, 1400);
 });
 $('modeBtn').onclick = () => {
@@ -1468,8 +1470,15 @@ $('againBtn').onclick = () => {
   $('outro').classList.remove('on'); $('intro').classList.add('on'); hud();
 };
 function start(d){
+  if (!HARD_ENABLED) {
+    $('modeBtn').style.display = 'none';
+    document.querySelector('[data-level="hard"]').style.display = 'none';
+    const easy = document.querySelector('[data-level="easy"]');
+    easy.className = 'primary'; easy.textContent = 'Bắt đầu ca trực';
+    easy.parentNode.style.display = 'block';
+  }
   if (d && d.started) {
-    S.started = true; S.level = d.level === 'hard' ? 'hard' : 'easy'; S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
+    S.started = true; S.level = HARD_ENABLED && d.level === 'hard' ? 'hard' : 'easy'; S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
     S.xp = d.xp|0; S.coin = d.coin|0; S.stab = d.stab == null ? 100 : d.stab|0;
     S.solved.forEach(id => setState(stationOf(INCIDENTS.find(x => x.id === id)), 'fixed'));
     $('intro').classList.remove('on');
