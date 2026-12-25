@@ -6,6 +6,8 @@ Bạn là kỹ sư trực đêm trong phòng server. Khi một máy nháy đỏ,
 
 Game có 13 sự cố, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition, type juggling và vài bug đặc thù của PHP 7.4.
 
+Giao diện và nội dung sự cố có 3 ngôn ngữ: tiếng Việt, tiếng Nhật và tiếng Anh. Chọn ở màn mở đầu hoặc bằng nút Ngôn ngữ trên thanh trên cùng.
+
 ## Hình ảnh
 
 Phòng server, một máy đang báo động:

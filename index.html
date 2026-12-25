@@ -6,60 +6,67 @@
 <title>On-Call ca trực đêm</title>
 <meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có mười ba sự cố, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition và type juggling. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <canvas id="scene"></canvas>
 
 <div id="hud">
-  <div class="brand">ON-CALL<small>Ca trực đêm · phòng server tầng 3</small></div>
-  <div class="chip"><span class="lbl">Cấp</span><b id="lv">1</b><div class="bar"><i id="xpbar"></i></div><span id="xp">0 XP</span></div>
-  <div class="chip"><span class="lbl">Credit</span><b id="coin">0</b></div>
-  <div class="chip" id="stab"><span class="lbl">Ổn định</span><b id="stabv">100%</b></div>
-  <button class="chip" id="modeBtn" type="button" title="Đổi cấp độ"><span class="lbl">Cấp độ</span><b id="modeTxt">Cơ bản</b></button>
-  <div class="chip"><span class="lbl">Ticket</span><b id="tk">0/13</b></div>
+  <div class="brand">ON-CALL<small data-i18n="brandSub">Ca trực đêm · phòng server tầng 3</small></div>
+  <div class="chip"><span class="lbl" data-i18n="hudLevel">Cấp</span><b id="lv">1</b><div class="bar"><i id="xpbar"></i></div><span id="xp">0 XP</span></div>
+  <div class="chip"><span class="lbl" data-i18n="hudCredit">Credit</span><b id="coin">0</b></div>
+  <div class="chip" id="stab"><span class="lbl" data-i18n="hudStab">Ổn định</span><b id="stabv">100%</b></div>
+  <button class="chip" id="modeBtn" type="button" title="Đổi cấp độ"><span class="lbl" data-i18n="hudMode">Cấp độ</span><b id="modeTxt">Cơ bản</b></button>
+  <div class="chip"><span class="lbl" data-i18n="hudTicket">Ticket</span><b id="tk">0/13</b></div>
+  <button class="chip" id="langBtn" type="button"><span class="lbl" data-i18n="hudLang">Ngôn ngữ</span><b id="langTxt">Tiếng Việt</b></button>
 </div>
 
 <div id="toast" role="status"><b></b><span></span></div>
 <div id="prompt"><button id="promptBtn" type="button"></button></div>
-<div id="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc bấm vào sàn để di chuyển · <kbd>E</kbd> kiểm tra máy đang báo động · <kbd>Esc</kbd> đóng cửa sổ</div>
+<div id="help" data-i18n-html="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc bấm vào sàn để di chuyển · <kbd>E</kbd> kiểm tra máy đang báo động · <kbd>Esc</kbd> đóng cửa sổ</div>
 
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div>
 
 <div class="overlay on" id="intro">
   <div class="card">
-    <h1>ON-CALL <em>ca trực đêm</em></h1>
-    <p>02:00 sáng. Bạn là kỹ sư trực duy nhất trong phòng server. Khi một máy nháy đỏ, hãy tới kiểm tra và xử lý trước khi sự cố lan rộng.</p>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="vi" lang="vi">Tiếng Việt</button>
+      <button type="button" data-lang="ja" lang="ja">日本語</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+    <h1 data-i18n-html="introTitle">ON-CALL <em>ca trực đêm</em></h1>
+    <p data-i18n="introP1">02:00 sáng. Bạn là kỹ sư trực duy nhất trong phòng server. Khi một máy nháy đỏ, hãy tới kiểm tra và xử lý trước khi sự cố lan rộng.</p>
     <ol>
-      <li><b>Điều tra</b>: đọc log, chỉ ra dòng bất thường.</li>
-      <li><b>Tìm lỗi</b>: chỉ ra dòng code PHP gây ra sự cố.</li>
-      <li><b>Vá</b>: chọn bản vá. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</li>
-      <li><b>Theo dõi</b>: xem traffic phát lại. Tấn công phải bị chặn, request hợp lệ phải vẫn chạy.</li>
+      <li data-i18n-html="step1"><b>Điều tra</b>: đọc log, chỉ ra dòng bất thường.</li>
+      <li data-i18n-html="step2"><b>Tìm lỗi</b>: chỉ ra dòng code PHP gây ra sự cố.</li>
+      <li data-i18n-html="step3"><b>Vá</b>: chọn bản vá. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</li>
+      <li data-i18n-html="step4"><b>Theo dõi</b>: xem traffic phát lại. Tấn công phải bị chặn, request hợp lệ phải vẫn chạy.</li>
     </ol>
-    <p>Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
+    <p data-i18n="introP2">Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
     <div class="levels">
-      <button class="level" type="button" data-level="easy"><b>Cơ bản</b><span>Chọn 1 trong 3 bản vá có sẵn. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</span></button>
-      <button class="level" type="button" data-level="hard"><b>Nâng cao</b><span>Tự gõ code PHP để sửa file lỗi. XP gấp đôi, có gợi ý khi cần.</span></button>
+      <button class="level" type="button" data-level="easy"><b data-i18n="modeEasy">Cơ bản</b><span data-i18n="easyDesc">Chọn 1 trong 3 bản vá có sẵn. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</span></button>
+      <button class="level" type="button" data-level="hard"><b data-i18n="modeHard">Nâng cao</b><span data-i18n="hardDesc">Tự gõ code PHP để sửa file lỗi. XP gấp đôi, có gợi ý khi cần.</span></button>
     </div>
   </div>
 </div>
 
 <div class="overlay" id="outro">
   <div class="card">
-    <h1>Hết ca. <em id="rank"></em></h1>
+    <h1><span data-i18n="outroTitle">Hết ca.</span> <em id="rank"></em></h1>
     <p id="outroMsg"></p>
     <div class="stats">
       <div><b id="oXp">0</b><span>XP</span></div>
       <div><b id="oCoin">0</b><span>Credit</span></div>
-      <div><b id="oStab">0%</b><span>Độ ổn định</span></div>
+      <div><b id="oStab">0%</b><span data-i18n="oStab">Độ ổn định</span></div>
     </div>
-    <button class="primary" id="againBtn" type="button">Trực lại từ đầu</button>
+    <button class="primary" id="againBtn" type="button" data-i18n="againBtn">Trực lại từ đầu</button>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/incidents/sqli.js"></script>
 <script src="js/incidents/xss.js"></script>
 <script src="js/incidents/idor.js"></script>
@@ -73,6 +80,32 @@
 <script src="js/incidents/mass.js"></script>
 <script src="js/incidents/race.js"></script>
 <script src="js/incidents/juggle.js"></script>
+<script src="js/incidents/en/sqli.js"></script>
+<script src="js/incidents/en/xss.js"></script>
+<script src="js/incidents/en/idor.js"></script>
+<script src="js/incidents/en/batch.js"></script>
+<script src="js/incidents/en/traversal.js"></script>
+<script src="js/incidents/en/csrf.js"></script>
+<script src="js/incidents/en/upload.js"></script>
+<script src="js/incidents/en/md5.js"></script>
+<script src="js/incidents/en/cmdi.js"></script>
+<script src="js/incidents/en/ssrf.js"></script>
+<script src="js/incidents/en/mass.js"></script>
+<script src="js/incidents/en/race.js"></script>
+<script src="js/incidents/en/juggle.js"></script>
+<script src="js/incidents/ja/sqli.js"></script>
+<script src="js/incidents/ja/xss.js"></script>
+<script src="js/incidents/ja/idor.js"></script>
+<script src="js/incidents/ja/batch.js"></script>
+<script src="js/incidents/ja/traversal.js"></script>
+<script src="js/incidents/ja/csrf.js"></script>
+<script src="js/incidents/ja/upload.js"></script>
+<script src="js/incidents/ja/md5.js"></script>
+<script src="js/incidents/ja/cmdi.js"></script>
+<script src="js/incidents/ja/ssrf.js"></script>
+<script src="js/incidents/ja/mass.js"></script>
+<script src="js/incidents/ja/race.js"></script>
+<script src="js/incidents/ja/juggle.js"></script>
 <script src="js/grader.js"></script>
 <script src="js/state.js"></script>
 <script src="js/scene.js"></script>

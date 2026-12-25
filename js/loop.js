@@ -79,7 +79,7 @@ function tick(now){
   }
   // Lời nhắc tương tác
   const pr = $('prompt');
-  if (near && !busy()) { pr.style.display = 'block'; $('promptBtn').innerHTML = '<kbd>E</kbd>Kiểm tra '+near.name; }
+  if (near && !busy()) { pr.style.display = 'block'; $('promptBtn').innerHTML = '<kbd>E</kbd>'+tx('inspect', near.name); }
   else pr.style.display = 'none';
 
   const want = player.position.clone().add(camOff);

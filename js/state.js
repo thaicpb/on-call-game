@@ -1,12 +1,10 @@
 'use strict';
-const KIND = {attack:'TẤN CÔNG', legit:'HỢP LỆ', bad:'DỮ LIỆU XẤU', check:'KIỂM TRA'};
-const STEPS = ['1 Điều tra','2 Tìm lỗi','3 Vá','4 Theo dõi'];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ============================================================
    2. TRẠNG THÁI GAME
    ============================================================ */
-const S = {started:false, level:'easy', solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+const S = {started:false, lang:'vi', level:'easy', solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
 const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
 let active = -1;            // chỉ số sự cố đang báo động
 let openInc = -1;           // sự cố đang mở trong cửa sổ
@@ -24,7 +22,8 @@ function hud(){
   $('stabv').textContent = S.stab+'%';
   $('stab').classList.toggle('low', S.stab < 70);
   $('tk').textContent = S.solved.length+'/'+INCIDENTS.length;
-  $('modeTxt').textContent = S.level === 'hard' ? 'Nâng cao' : 'Cơ bản';
+  $('modeTxt').textContent = tx(S.level === 'hard' ? 'modeHard' : 'modeEasy');
+  $('langTxt').textContent = tx('langName');
   if (typeof drawScreen === 'function') drawScreen();
 }
 let toastT;
