@@ -1,0 +1,37 @@
+'use strict';
+const KIND = {attack:'TẤN CÔNG', legit:'HỢP LỆ', bad:'DỮ LIỆU XẤU', check:'KIỂM TRA'};
+const STEPS = ['1 Điều tra','2 Tìm lỗi','3 Vá','4 Theo dõi'];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================================================
+   2. TRẠNG THÁI GAME
+   ============================================================ */
+const S = {started:false, level:'easy', solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
+let active = -1;            // chỉ số sự cố đang báo động
+let openInc = -1;           // sự cố đang mở trong cửa sổ
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const hl = s => esc(s).replace(/('[^'\n]*'|"[^"\n]*")|(\$[A-Za-z_]\w*)|\b(foreach|endforeach|as|if|exit|continue|echo|null|false|true|try|catch|die)\b/g,
+  (m,a,b,c) => a ? '<i class="s">'+a+'</i>' : b ? '<i class="v">'+b+'</i>' : '<i class="k">'+c+'</i>');
+
+function hud(){
+  const lv = Math.floor(S.xp/150)+1;
+  $('lv').textContent = lv;
+  $('xp').textContent = S.xp+' XP';
+  $('xpbar').style.width = (S.xp%150)/150*100+'%';
+  $('coin').textContent = S.coin;
+  $('stabv').textContent = S.stab+'%';
+  $('stab').classList.toggle('low', S.stab < 70);
+  $('tk').textContent = S.solved.length+'/'+INCIDENTS.length;
+  $('modeTxt').textContent = S.level === 'hard' ? 'Nâng cao' : 'Cơ bản';
+  if (typeof drawScreen === 'function') drawScreen();
+}
+let toastT;
+function toast(title, sub, good){
+  const t = $('toast');
+  t.firstElementChild.textContent = title; t.lastElementChild.textContent = sub;
+  t.classList.toggle('good', !!good); t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4500);
+}
+function penalty(n){ S.stab = Math.max(0, S.stab-n); hud(); }
