@@ -209,6 +209,7 @@ function renderSim(){
         '<button type="button" class="act" data-act="simDo" data-id="'+a.id+'"><b>'+esc(tx('act_'+a.id))+'</b><span class="d">'+esc(tx('actd_'+a.id))+'</span><span class="c"></span></button>').join('')+'</div></div></div>';
   }
   $('modal').innerHTML = h+'</div></div>';
+  callDecorate();
   if (sim) { if (sim.over) drawSimChart(); else updateSim(); }
 }
 // Cập nhật số liệu tại chỗ, không dựng lại cửa sổ, để nút đang được focus không bị mất.

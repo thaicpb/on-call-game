@@ -5,7 +5,7 @@
 function openModal(st){
   // Một máy có thể có nhiều sự cố trong cùng chế độ (các kịch bản Quá tải): ưu tiên sự cố đang báo động.
   const cur = INCIDENTS[active];
-  const i = cur && cur.host === st.name && cur.mode === S.mode ? active : INCIDENTS.findIndex(x => x.host === st.name && x.mode === S.mode);
+  const i = st.office ? active : cur && cur.host === st.name && cur.mode === S.mode ? active : INCIDENTS.findIndex(x => x.host === st.name && x.mode === S.mode);
   if (i < 0) return;
   openInc = i; target = null; pending = null;
   for (const k in keys) keys[k] = false;
@@ -79,6 +79,7 @@ function render(){
     h += '</div>';
   }
   $('modal').innerHTML = h+'</div></div>';
+  callDecorate();
   if (p.step === 3) {
     const rows = $('modal').querySelectorAll('.rq'), res = $('modal').querySelector('.result');
     const gap = REDUCED ? 0 : 650;

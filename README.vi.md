@@ -14,6 +14,8 @@ Game có ba chế độ:
 - **Hiệu năng** (8 sự cố): N+1 query, thiếu index, hết bộ nhớ, khoá session, gọi dịch vụ ngoài không có timeout, việc nặng chạy trong request, cache stampede và phân trang bằng OFFSET lớn.
 - **Quá tải** (4 kịch bản): mô phỏng tải theo thời gian thực. Bạn theo dõi bảng giám sát (traffic, CPU, worker bận, tỉ lệ lỗi) và chọn hành động như thêm máy web, bật cache, rate limit, circuit breaker, rollback bản deploy hoặc kill query chậm. Mỗi hành động có chi phí và độ trễ, điểm tính theo tỉ lệ request phục vụ được.
 
+Game có hai bối cảnh, chọn ở màn mở đầu: **phòng server** ban đêm, nơi bạn đi tới tận máy đang báo động, và **văn phòng** ban ngày, nơi bạn ngồi tại bàn, vào cuộc họp sự cố với đồng đội và chia sẻ màn hình trong khi họ góp ý từng bước.
+
 **Áp lực thời gian** là tuỳ chọn bật được cho mọi chế độ. Mỗi sự cố có đồng hồ đếm ngược, tin nhắn phàn nàn và cuộc gọi dồn về khu chăm sóc khách hàng, còi báo động to dần khi gần hết giờ. Hết giờ thì hệ thống sập và bạn phải khởi động lại sự cố đó. Âm thanh tắt được.
 
 Giao diện và nội dung sự cố có 3 ngôn ngữ: tiếng Việt, tiếng Nhật và tiếng Anh. Chọn ở màn mở đầu hoặc bằng nút Ngôn ngữ trên thanh trên cùng.

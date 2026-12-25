@@ -80,41 +80,44 @@ const prHemi = scene.children.find(c => c.isHemisphereLight);
 const prBase = {hemi:prHemi.intensity, sun:sun.intensity};
 const prAlarmLight = new T.AmbientLight(0xff2020, 0); scene.add(prAlarmLight);
 let prSign = null;
+const PR_MATS = {};    // vật liệu bàn ghế của đội chăm sóc khách hàng, js/office.js đổi màu theo theme
+// Vị trí biển hiệu và tâm khu chăm sóc khách hàng, js/office.js đổi theo theme.
+const PR_SIGN_POS = new T.Vector3(-12.7, 2.4, 6.9), PR_ZONE = new T.Vector3(-8.5, 1, 6.6);
 (function(){
-  const shirt = std(0x3f8fa3, {metalness:0, roughness:.8}), skin = std(0xe9b68c, {metalness:0}), dark = std(0x1c1410, {metalness:0});
   const chairM = std(0x1a2633), deskM = std(0x24384b);
+  PR_MATS.chair = chairM; PR_MATS.desk = deskM;
   [-11, -8.5, -6].forEach((x, i) => {
     const g = new T.Group(); g.position.set(x, 0, 6.3); scene.add(g);
     box(.62, .5, .6, chairM, 0, .25, -.05, g); box(.62, .75, .1, chairM, 0, .9, -.36, g);
-    const upper = new T.Group(); upper.position.set(0, .55, 0); g.add(upper);
-    box(.6, .66, .36, shirt, 0, .35, 0, upper);
-    const head = new T.Group(); head.position.set(0, .92, 0); upper.add(head);
-    const skull = new T.Mesh(new T.SphereGeometry(.25, 18, 14), skin); skull.castShadow = true; head.add(skull);
-    const hair = new T.Mesh(new T.SphereGeometry(.27, 18, 10, 0, Math.PI*2, 0, Math.PI*.55), dark); hair.position.y = .03; hair.rotation.x = -.2; head.add(hair);
-    const band = new T.Mesh(new T.TorusGeometry(.28, .03, 8, 20, Math.PI), dark); head.add(band);
-    box(.05, .05, .22, dark, .24, -.08, .12, head);                               // micro của tai nghe
-    const arms = [-1, 1].map(s => {
-      const sh = new T.Group(); sh.position.set(.38*s, .6, 0); sh.rotation.x = -1.1; upper.add(sh);
-      box(.16, .52, .16, shirt, 0, -.26, 0, sh); box(.13, .12, .13, skin, 0, -.56, 0, sh);
-      return sh;
-    });
+    const rig = makeHuman(HUMANS[['pony', 'cap', 'tall'][i]]); seatHuman(rig, .55); g.add(rig.g);
+    const upper = rig.up, head = rig.head, arms = rig.arms;
     box(1.9, .08, .9, deskM, 0, .78, .9, g);
     for (const s of [-1, 1]) box(.08, .78, .8, chairM, .88*s, .39, .9, g);
-    box(.52, .03, .36, std(0x0d1620), 0, .84, .78, g);
-    const lid = box(.52, .34, .03, std(0x0d1620), 0, 1.0, .98, g); lid.rotation.x = .25;
-    box(.2, .06, .3, std(0x0d1620), .62, .85, .82, g);
-    const phone = new T.Mesh(new T.SphereGeometry(.06, 10, 8), new T.MeshBasicMaterial({color:0x203040})); phone.position.set(.62, .92, .82); g.add(phone);
+    // Bàn chăm sóc khách hàng: máy tính văn phòng, bàn phím, chuột, điện thoại bàn, giấy tờ, giấy nhớ
+    const pc = std(0x2a2f36, {metalness:.1}), paper = std(0xf7f7f2, {metalness:0, roughness:.95});
+    box(.86, .52, .05, pc, -.12, 1.24, 1.12, g); box(.08, .2, .06, pc, -.12, .92, 1.12, g); box(.3, .02, .2, pc, -.12, .83, 1.12, g);
+    const mon = new T.Mesh(new T.PlaneGeometry(.78, .44), new T.MeshBasicMaterial({color:0x2f7fd0})); mon.position.set(-.12, 1.24, 1.09); mon.rotation.y = Math.PI; g.add(mon);
+    const win = new T.Mesh(new T.PlaneGeometry(.46, .26), new T.MeshBasicMaterial({color:0xf2f5f8})); win.position.set(-.2, 1.26, 1.085); win.rotation.y = Math.PI; g.add(win);
+    box(.46, .025, .16, pc, -.12, .832, .7, g); box(.07, .03, .11, pc, .24, .835, .7, g);
+    box(.26, .06, .3, pc, .66, .85, .86, g);
+    const hs = box(.07, .05, .28, std(0x14181d), .58, .905, .86, g); hs.rotation.y = .08;
+    box(.12, .01, .14, std(0x8ea3b5), .71, .885, .9, g);
+    const phone = new T.Mesh(new T.SphereGeometry(.035, 10, 8), new T.MeshBasicMaterial({color:0x203040})); phone.position.set(.71, .895, .76); g.add(phone);
+    const p1 = box(.3, .012, .4, paper, -.68, .826, .74, g); p1.rotation.y = .2;
+    const p2 = box(.3, .012, .4, paper, -.63, .838, .78, g); p2.rotation.y = -.12;
+    box(.12, .012, .12, std(0xf6d860, {metalness:0}), .34, .826, 1.0, g);
+    const pen = box(.02, .02, .2, std(0x2a5db0), -.5, .85, .72, g); pen.rotation.y = .6;
     const c = document.createElement('canvas'); c.width = 512; c.height = 128;
     const bubble = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c), transparent:true, depthTest:false}));
     bubble.scale.set(3, .75, 1); bubble.position.set(0, 2.5, 0); bubble.visible = false; g.add(bubble);
-    prAgents.push({g, upper, head, arms, phone:phone.material, bubble, canvas:c, phase:i*2.1, ring:0, talk:0, slump:0});
+    prAgents.push({g, rig, upper, head, arms, phone:phone.material, bubble, canvas:c, phase:i*2.1, ring:0, talk:0, slump:0});
   });
   obstacles.push({x0:-12.2, x1:-4.8, z0:5.6, z1:7.9});
   // Hai đèn xoay báo động trên tường sau
   for (const x of [-9.5, 9.5]) {
     box(.3, .2, .3, std(0x1a2633), x, 5.55, -8.85);
-    const bulb = new T.Mesh(new T.SphereGeometry(.2, 14, 10), new T.MeshBasicMaterial({color:0x401010})); bulb.position.set(x, 5.3, -8.8); scene.add(bulb);
-    const light = new T.PointLight(0xff2a2a, 0, 20); light.position.set(x, 4.8, -7.5); scene.add(light);
+    const bulb = new T.Mesh(new T.SphereGeometry(.2, 14, 10), new T.MeshBasicMaterial({color:0x401010})); bulb.position.set(x, 5.3, -8.8); serverRoot.add(bulb);
+    const light = new T.PointLight(0xff2a2a, 0, 20); light.position.set(x, 4.8, -7.5); serverRoot.add(light);
     prBeacons.push({bulb:bulb.material, light});
   }
   const tokGeo = new T.PlaneGeometry(.42, .28);
@@ -125,7 +128,7 @@ let prSign = null;
 })();
 function prMakeSign(){
   if (prSign) scene.remove(prSign);
-  prSign = labelSprite(tx('supportSign'), '#5cd6e0'); prSign.position.set(-12.7, 2.4, 6.9); scene.add(prSign);
+  prSign = labelSprite(tx('supportSign'), '#5cd6e0'); prSign.position.copy(PR_SIGN_POS); scene.add(prSign);
 }
 function prBubble(a, text){
   const g = a.canvas.getContext('2d');
@@ -152,7 +155,7 @@ function pressureInset(){
   let show = S.pressure && S.started && PR.state !== 'idle' && !$('intro').classList.contains('on');
   if (show && !modalOpen() && !SYSTEM_DOWN) {
     // Khu chăm sóc khách hàng đang nằm rõ trong khung hình chính thì không cần khung phụ.
-    prProbe.set(-8.5, 1, 6.6).project(camera);
+    prProbe.copy(PR_ZONE).project(camera);
     if (Math.abs(prProbe.x) < .72 && Math.abs(prProbe.y) < .72) show = false;
   }
   el.hidden = !show;
@@ -236,6 +239,8 @@ function pressureRestart(){
   syncStations(); hud(); raise();
 }
 $('downBtn').onclick = pressureRestart;
+// Màn hình hẹp: bấm tiêu đề khung chat để mở ra hoặc thu lại khi cửa sổ sự cố đang mở.
+$('chat').querySelector('header').onclick = () => $('chat').classList.toggle('open');
 
 function pressureHud(){
   $('pressTxt').textContent = tx(S.pressure ? 'optOn' : 'optOff');
@@ -347,8 +352,8 @@ function pressureUpdate(dt, now){
   if (!down && fail > .05 && PR.tokT <= 0 && !REDUCED) {
     const tk = prTokens.find(x => x.life <= 0), a = prAgents[Math.random()*prAgents.length|0];
     if (tk) {
-      tk.life = 1; tk.to.set(a.g.position.x+(Math.random()-.5)*.8, .95, 7.2);
-      tk.from.set(a.g.position.x+(Math.random()-.5)*9, 6+Math.random()*3, 3+Math.random()*6);
+      tk.life = 1; tk.to.set(a.g.position.x+(Math.random()-.5)*.8, .95, a.g.position.z+.9);
+      tk.from.set(a.g.position.x+(Math.random()-.5)*9, 6+Math.random()*3, a.g.position.z-3+Math.random()*6);
       tk.m.material.color.setHex(Math.random() < fail ? 0xff5d5d : 0xf2a541); tk.m.visible = true;
     }
     PR.tokT = 1/(.5+fail*9);
@@ -374,6 +379,7 @@ function pressureUpdate(dt, now){
     a.head.rotation.y = (1-a.slump)*Math.sin(now*(1+fail*6)+a.phase)*.35*Math.min(1, fail*2);
     a.arms[0].rotation.x = -1.1+Math.sin(now*sp+a.phase)*amp*(1-a.slump)-a.slump*.5;
     a.arms[1].rotation.x = (a.ring > 0 ? -2.5 : -1.1+Math.sin(now*sp+a.phase+Math.PI)*amp)*(1-a.slump)-a.slump*1.6;
+    animateHuman(a.rig, now, 0, 0);
     a.phone.color.setHex(a.ring > 0 && Math.sin(now*30) > 0 ? 0xff5d5d : 0x203040);
   });
 

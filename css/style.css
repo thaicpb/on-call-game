@@ -229,7 +229,50 @@ body.pressure #modal{padding-top:58px}
 .cm.me{align-self:flex-end;justify-items:end}
 .cm.me .who{color:var(--cyan)}
 .cm.me p{background:#12303a;border-color:#245565;border-radius:12px 4px 12px 12px}
-@media (max-width:1500px){#modal.on ~ #chat{height:auto}#modal.on ~ #chat #chatBody,#modal.on ~ #chat #chatEmpty,#modal.on ~ #chat #chatMore{display:none}}
-@media (max-width:1730px){#modal.on:has(.wide) ~ #chat{height:auto}#modal.on:has(.wide) ~ #chat #chatBody,#modal.on:has(.wide) ~ #chat #chatEmpty,#modal.on:has(.wide) ~ #chat #chatMore{display:none}}
 @media (max-width:860px){#chat{width:250px;height:240px}#modal.on ~ #chat{display:none}}
 @media (prefers-reduced-motion:reduce){.cm{animation:none}}
+
+/* Theme văn phòng và giao diện cuộc họp sự cố */
+.opt.wide{grid-column:1/-1}
+#joinBtn{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);box-shadow:0 6px 24px #0008}
+#joinBtn[hidden]{display:none}
+body.theme-office #help{background:#0b1420cc;border-radius:8px;padding:6px 10px;color:var(--ink)}
+
+/* Theme văn phòng nền sáng: đặt tên game trên nền tối để dòng phụ đề đọc được */
+body.theme-office .brand{background:#0b1420d9;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+body.theme-office .brand small{color:var(--ink)}
+
+/* Cửa sổ sự cố luôn nằm giữa màn hình. Hai bên là khung chat (trái), khung cuộc họp và khung chăm sóc khách hàng (phải).
+   Khi hai bên không đủ chỗ, khung chat và khung cuộc họp thu gọn còn tiêu đề; bấm tiêu đề để mở ra hoặc thu lại. */
+#chat header{cursor:pointer}
+#meet{position:fixed;top:12px;right:16px;width:290px;background:#0a121cf7;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;box-shadow:0 10px 30px #000a}
+#meet[hidden]{display:none}
+#meet header{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;cursor:pointer}
+#meet header b{font-family:var(--f-display);font-size:14.5px}
+.rec{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.mshare{width:100%;font-size:11.5px;color:var(--good)}
+.mbig{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px;display:grid;justify-items:center;gap:6px}
+.mbig svg{width:108px;height:108px;border-radius:10px;display:block}
+.mbig span{display:grid;justify-items:center;font-size:12px;color:var(--muted)}
+.mbig b{font-family:var(--f-display);font-size:15px;color:var(--ink)}
+.mbig.speaking{border-color:var(--good)}
+.mcap{margin:0;background:var(--panel-2);border-left:3px solid var(--good);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.45}
+.mcap:empty{display:none}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mtile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;color:var(--ink);min-height:84px}
+.mtile svg{width:50px;height:50px;border-radius:8px;display:block}
+.mtile.you{color:var(--muted);font-size:11px;text-align:center}
+.mtile.you i{font-style:normal;font-family:var(--f-display);font-size:13px;color:var(--ink)}
+.win.shared{border-color:var(--good)}
+@media (max-width:1500px){
+  #modal.on ~ #chat:not(.open){height:auto}
+  #modal.on ~ #chat:not(.open) #chatBody,#modal.on ~ #chat:not(.open) #chatEmpty,#modal.on ~ #chat:not(.open) #chatMore{display:none}
+  #modal.on ~ #meet:not(.open){width:auto}
+  #modal.on ~ #meet:not(.open) .mbig,#modal.on ~ #meet:not(.open) .mcap,#modal.on ~ #meet:not(.open) .mgrid,#modal.on ~ #meet:not(.open) .mshare{display:none}
+}
+@media (max-width:1730px){
+  #modal.on:has(.wide) ~ #chat:not(.open){height:auto}
+  #modal.on:has(.wide) ~ #chat:not(.open) #chatBody,#modal.on:has(.wide) ~ #chat:not(.open) #chatEmpty,#modal.on:has(.wide) ~ #chat:not(.open) #chatMore{display:none}
+  #modal.on:has(.wide) ~ #meet:not(.open){width:auto}
+  #modal.on:has(.wide) ~ #meet:not(.open) .mbig,#modal.on:has(.wide) ~ #meet:not(.open) .mcap,#modal.on:has(.wide) ~ #meet:not(.open) .mgrid,#modal.on:has(.wide) ~ #meet:not(.open) .mshare{display:none}
+}

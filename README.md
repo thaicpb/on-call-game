@@ -14,6 +14,8 @@ The game has three modes:
 - **Performance** (8 incidents): N+1 queries, missing index, running out of memory, session locking, external calls without a timeout, heavy work inside the request, cache stampede, and deep OFFSET pagination.
 - **Overload** (4 scenarios): a real-time load simulation. You watch a monitoring dashboard (traffic, CPU, busy workers, error rate) and choose among actions such as adding web nodes, enabling a cache, rate limiting, a circuit breaker, rolling back a deploy, or killing a slow query. Each action has a cost and a delay, and the score is the share of requests served.
 
+The game has two settings, chosen on the opening screen: a **server room** at night, where you walk to the machine that raises the alert, and a daytime **office**, where you sit at your desk, join an incident call with teammates and share your screen while they comment on each step.
+
 **Time pressure** is an option you can turn on for any mode. Each incident gets a countdown, customer complaints and phone calls pile up at the support desks, and the alarm grows louder as time runs out. If the timer hits zero, the system goes down and you have to restart the incident. Sound can be turned off.
 
 The interface and incident content are available in three languages: Vietnamese, Japanese, and English. Choose one on the opening screen or with the Language button in the top bar.

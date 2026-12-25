@@ -37,11 +37,17 @@ function tick(now){
     d = Math.atan2(Math.sin(d), Math.cos(d));
     player.rotation.y += d*Math.min(1, dt*12);
     walkT += dt*10;
-  } else walkT *= .8;
-  const sw = len > 0 ? Math.sin(walkT)*.7 : 0;
+  }
+  // Nhịp đi: vào và ra khỏi nhịp một cách mượt, thân nhún và co giãn theo bước chân
+  P.k += ((len > 0 ? 1 : 0)-P.k)*Math.min(1, dt*9);
+  const sw = Math.sin(walkT)*.72*P.k, bob = Math.abs(Math.cos(walkT))*P.k;
   P.legs[0].rotation.x = sw; P.legs[1].rotation.x = -sw;
   P.arms[0].rotation.x = -sw*.8; P.arms[1].rotation.x = sw*.8;
-  player.position.y = len > 0 ? Math.abs(Math.sin(walkT))*.06 : 0;
+  P.arms[0].rotation.z = -.12; P.arms[1].rotation.z = .12;
+  P.rig.b.position.y = bob*.08;
+  P.rig.b.scale.set(1+(P.k-bob)*.03, 1-(P.k-bob)*.04, 1+(P.k-bob)*.03);
+  animateHuman(P.rig, time, P.k, walkT);
+  themeUpdate(dt, time);
 
   // Bot bay theo
   const bx = player.position.x-.9, bz = player.position.z-.3, by = 2.3+(REDUCED ? 0 : Math.sin(time*2.2)*.12);
@@ -55,7 +61,7 @@ function tick(now){
       st.marker.children[0].rotation.y = time*2;
       st.marker.children[0].position.y = REDUCED ? 0 : Math.sin(time*3)*.12;
       const pulse = .5+.5*Math.sin(time*6);
-      st.marker.userData.light.intensity = 1.2+pulse*1.8;
+      st.marker.userData.light.intensity = (1.2+pulse*1.8)*(st.office ? .18 : 1);   // văn phòng nền trắng nên giảm ánh đỏ
       st.marker.userData.ring.material.opacity = .35+pulse*.5;
       st.marker.userData.ring.scale.setScalar(1+pulse*.12);
       if (player.position.distanceTo(st.front) < 1.9) near = st;
@@ -79,7 +85,7 @@ function tick(now){
   }
   // Lời nhắc tương tác
   const pr = $('prompt');
-  if (near && !busy()) { pr.style.display = 'block'; $('promptBtn').innerHTML = '<kbd>E</kbd>'+tx('inspect', near.name); }
+  if (near && !busy()) { pr.style.display = 'block'; $('promptBtn').innerHTML = '<kbd>E</kbd>'+(near.office ? tx('joinBtn') : tx('inspect', near.name)); }
   else pr.style.display = 'none';
 
   const want = player.position.clone().add(camOff);

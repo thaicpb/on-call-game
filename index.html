@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>On-Call ca trực đêm</title>
-<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có ba chế độ chơi: bảo mật, hiệu năng và quá tải (mô phỏng tải theo thời gian thực với bảng giám sát và các hành động ứng cứu). Có thể bật thêm áp lực thời gian: đồng hồ đếm ngược, khách hàng phàn nàn dồn dập, còi báo động và cảnh hệ thống sập khi hết giờ. Tổng cộng 21 sự cố và 4 kịch bản quá tải, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition và type juggling. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
+<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có hai bối cảnh để chọn: phòng server ban đêm, hoặc văn phòng ban ngày nơi cả nhóm họp trực tuyến và người chơi chia sẻ màn hình xử lý sự cố. Có ba chế độ chơi: bảo mật, hiệu năng và quá tải (mô phỏng tải theo thời gian thực với bảng giám sát và các hành động ứng cứu). Có thể bật thêm áp lực thời gian: đồng hồ đếm ngược, khách hàng phàn nàn dồn dập, còi báo động và cảnh hệ thống sập khi hết giờ. Tổng cộng 21 sự cố và 4 kịch bản quá tải, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition và type juggling. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -26,6 +26,7 @@
 
 <div id="toast" role="status"><b></b><span></span></div>
 <div id="prompt"><button id="promptBtn" type="button"></button></div>
+<button id="joinBtn" class="primary" type="button" hidden></button>
 <div id="help" data-i18n-html="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc bấm vào sàn để di chuyển · <kbd>E</kbd> kiểm tra máy đang báo động · <kbd>Esc</kbd> đóng cửa sổ</div>
 
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div>
@@ -47,6 +48,7 @@
     </ol>
     <p data-i18n="introP2">Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
     <div class="opts">
+      <button class="opt wide" id="themeBtn" type="button" aria-pressed="false"><b data-i18n="themeLbl">Bối cảnh</b><span data-i18n="themeDesc">Phòng server ban đêm, hoặc văn phòng ban ngày nơi cả nhóm họp trực tuyến để xử lý sự cố.</span><span class="c" id="themeTxt">Phòng server</span></button>
       <button class="opt" id="pressBtn" type="button" aria-pressed="false"><b data-i18n="prTitle">Áp lực thời gian</b><span data-i18n="prDesc">Mỗi sự cố có giới hạn thời gian. Khách hàng phàn nàn dồn dập, còi báo động to dần. Hết giờ là hệ thống sập.</span><span class="c" id="pressTxt">Đang tắt</span></button>
       <button class="opt" id="sndBtn" type="button" aria-pressed="true"><b data-i18n="sndLbl">Âm thanh</b><span class="c" id="sndTxt">Đang bật</span></button>
     </div>
@@ -84,6 +86,8 @@
 </div>
 
 <div id="ptimer" hidden><div id="pbar"><i></i></div><div class="pill"><b id="ptime">02:00</b><span id="pstats"></span></div></div>
+
+<div id="meet" hidden></div>
 
 <div id="chat" hidden>
   <header><b id="chatTitleTxt" data-i18n="chatTitle">Chat chăm sóc khách hàng</b><span id="chatStats"></span></header>
@@ -163,12 +167,14 @@
 <script src="js/incidents/ja/offset.js"></script>
 <script src="js/grader.js"></script>
 <script src="js/state.js"></script>
+<script src="js/characters.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/modal.js"></script>
 <script src="js/overload.js"></script>
 <script src="js/pressure.js"></script>
+<script src="js/office.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

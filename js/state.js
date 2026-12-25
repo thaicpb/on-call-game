@@ -4,7 +4,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ============================================================
    2. TRẠNG THÁI GAME
    ============================================================ */
-const S = {started:false, lang:'vi', mode:'sec', level:'easy', pressure:false, sound:true, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+const S = {started:false, lang:'vi', mode:'sec', theme:'server', level:'easy', pressure:false, sound:true, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
 const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
 let active = -1;            // chỉ số sự cố đang báo động
 let openInc = -1;           // sự cố đang mở trong cửa sổ
@@ -30,6 +30,7 @@ function hud(){
   $('modeTxt').textContent = tx(S.level === 'hard' ? 'modeHard' : 'modeEasy');
   $('langTxt').textContent = tx('langName');
   if (typeof pressureHud === 'function') pressureHud();
+  if (typeof themeHud === 'function') themeHud();
   if (typeof drawScreen === 'function') drawScreen();
 }
 let toastT;

@@ -58,6 +58,7 @@ function start(d){
   if (!HARD_ENABLED) $('modeBtn').style.display = 'none';
   LANG = S.lang = detectLang(d && d.lang);
   S.pressure = !!(d && d.pressure); S.sound = !(d && d.sound === false);
+  applyTheme(d && d.theme);
   applyI18n();
   if (d && d.started) {
     S.level = HARD_ENABLED && d.level === 'hard' ? 'hard' : 'easy';
