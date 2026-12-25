@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>On-Call ca trực đêm</title>
-<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có tám sự cố: SQL injection, XSS, IDOR, batch job bị crash, path traversal, CSRF, upload file độc hại và lưu mật khẩu bằng MD5. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
+<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá hoặc tự gõ code sửa ở cấp độ nâng cao, rồi xem traffic phát lại để nhận XP. Có tám sự cố: SQL injection, XSS, IDOR, batch job bị crash, path traversal, CSRF, upload file độc hại và lưu mật khẩu bằng MD5. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -125,6 +125,20 @@ button.ln:hover:not(:disabled){background:#22364a}
 .lesson h3{font-family:var(--f-display);margin:0 0 6px;font-size:16px}
 .lesson ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
 .reward{font-family:var(--f-display);font-size:18px;color:var(--amber)}
+.editor{width:100%;min-height:260px;resize:vertical;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;font-family:var(--f-mono);font-size:13px;line-height:1.6;font-variant-ligatures:none;tab-size:4;white-space:pre;overflow:auto}
+.editor:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.fb ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.fb.tip{border-color:var(--cyan)}
+.ghost:disabled{opacity:.4;cursor:not-allowed}
+#modeBtn{pointer-events:auto;cursor:pointer}
+#modeBtn:hover{border-color:var(--muted)}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.level{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:left;display:grid;gap:4px}
+.level:hover{border-color:var(--amber)}
+.level b{font-family:var(--f-display);font-size:17px;color:var(--amber)}
+.level span{font-size:13px;color:var(--muted)}
+@media (max-width:520px){.levels{grid-template-columns:1fr}}
 @media (max-width:520px){.card{padding:20px}.card h1{font-size:28px}#help{display:none}.rq{grid-template-columns:1fr}.rq .out{grid-column:1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -137,6 +151,7 @@ button.ln:hover:not(:disabled){background:#22364a}
   <div class="chip"><span class="lbl">Cấp</span><b id="lv">1</b><div class="bar"><i id="xpbar"></i></div><span id="xp">0 XP</span></div>
   <div class="chip"><span class="lbl">Credit</span><b id="coin">0</b></div>
   <div class="chip" id="stab"><span class="lbl">Ổn định</span><b id="stabv">100%</b></div>
+  <button class="chip" id="modeBtn" type="button" title="Đổi cấp độ"><span class="lbl">Cấp độ</span><b id="modeTxt">Cơ bản</b></button>
   <div class="chip"><span class="lbl">Ticket</span><b id="tk">0/8</b></div>
 </div>
 
@@ -153,11 +168,14 @@ button.ln:hover:not(:disabled){background:#22364a}
     <ol>
       <li><b>Điều tra</b>: đọc log, chỉ ra dòng bất thường.</li>
       <li><b>Tìm lỗi</b>: chỉ ra dòng code PHP gây ra sự cố.</li>
-      <li><b>Vá</b>: chọn bản vá. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</li>
+      <li><b>Vá</b>: chọn bản vá, hoặc tự viết code sửa ở cấp độ Nâng cao.</li>
       <li><b>Theo dõi</b>: xem traffic phát lại. Tấn công phải bị chặn, request hợp lệ phải vẫn chạy.</li>
     </ol>
     <p>Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
-    <button class="primary" id="startBtn" type="button">Bắt đầu ca trực</button>
+    <div class="levels">
+      <button class="level" type="button" data-level="easy"><b>Cơ bản</b><span>Chọn 1 trong 3 bản vá có sẵn. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</span></button>
+      <button class="level" type="button" data-level="hard"><b>Nâng cao</b><span>Tự gõ code PHP để sửa file lỗi. XP gấp đôi, có gợi ý khi cần.</span></button>
+    </div>
   </div>
 </div>
 
@@ -629,6 +647,289 @@ $hash = md5($password);`,
     'Sau sự cố lộ DB: buộc đổi mật khẩu và huỷ các phiên đang mở.']}
 }];
 
+/* ============================================================
+   1b. CẤP ĐỘ NÂNG CAO: người chơi tự viết bản vá
+   Mã được chấm bằng phân tích mẫu (regex), không chạy PHP thật.
+   Mỗi mục: task (đề bài), hints, rows ([kết quả đạt, kết quả hỏng] cho
+   từng request trong replay), grade(c) trả {rows, why, notes}, sol (lời giải mẫu).
+   ============================================================ */
+const t = (c, re) => re.test(c);
+const HARD = {
+sqli:{
+  task:'Sửa articles.php để input không còn thay đổi được câu truy vấn. Trang vẫn phải trả về bài viết theo id.',
+  hints:['PDO có prepare() và execute(): câu SQL dùng tham số như :id, còn giá trị được truyền riêng.',
+         'id luôn là số nguyên. filter_input(INPUT_GET, \'id\', FILTER_VALIDATE_INT) trả false khi không hợp lệ; lúc đó trả 400 rồi exit.'],
+  rows:[['200, 1 dòng','Lỗi, trang không còn trả về bài viết'],['Không thay đổi được truy vấn','200, trả về 18.234 dòng'],['Không thay đổi được truy vấn','200, lộ email và password của users'],['200, 1 dòng','Lỗi, trang không còn trả về bài viết']],
+  grade(c){
+    const why = [], notes = [];
+    const prep = t(c, /->\s*prepare\s*\(/) && t(c, /->\s*execute\s*\(/) && t(c, /=\s*(:\w+|\?)/);
+    const concat = t(c, /(SELECT|WHERE)[^;]*['"]\s*\.\s*\$/i) || t(c, /WHERE[^'";]*\$\w/i);
+    const intSafe = t(c, /\(int\)|intval\s*\(|FILTER_VALIDATE_INT|ctype_digit\s*\(|is_numeric\s*\(/);
+    const safe = intSafe || (prep && !concat);
+    const keep = t(c, /SELECT\s+title/i) && t(c, /render\s*\(/) && (!t(c, /->\s*prepare\s*\(/) || t(c, /->\s*execute\s*\(/));
+    if (!safe) why.push(t(c, /addslashes|str_replace|stripos|strpos|preg_replace/) ?
+      'Escape hoặc lọc từ khoá không bảo vệ được ngữ cảnh số: "42 OR 1=1" không chứa ký tự nào bị lọc.' :
+      'Input vẫn được đưa vào chuỗi SQL. Hãy dùng prepare() với tham số, hoặc kiểm tra id là số nguyên.');
+    if (!keep) why.push('Trang phải vẫn truy vấn bài viết (SELECT title...) và gọi render(). Nếu dùng prepare() thì phải gọi execute().');
+    if (safe && !prep) notes.push('Kiểm tra kiểu số đã chặn được lỗi này. Prepared statement vẫn nên là mặc định vì nó an toàn với mọi kiểu dữ liệu.');
+    return {rows:[keep, safe, safe, keep], why, notes};
+  },
+  sol:`<?php
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if ($id === false || $id === null) {
+    http_response_code(400);
+    exit;
+}
+$stmt = $pdo->prepare('SELECT title, body FROM articles WHERE id = :id');
+$stmt->execute([':id' => $id]);
+$rows = $stmt->fetchAll();
+render($rows);`
+},
+xss:{
+  task:'Sửa template để nội dung bình luận hiển thị như văn bản, không chạy như HTML. Bình luận hợp lệ phải giữ nguyên nội dung.',
+  hints:['Dòng in tên tác giả đã làm đúng. Hãy áp dụng cùng cách đó cho nội dung bình luận.',
+         'htmlspecialchars($c[\'body\'], ENT_QUOTES, \'UTF-8\') chuyển < > & và dấu nháy thành thực thể HTML.'],
+  rows:[['Hiển thị dạng văn bản, không chạy','Script chạy, cookie bị gửi đi'],['Hiển thị dạng văn bản, không chạy','onerror chạy JavaScript'],['Hiển thị đúng "x<y và y>z"','Mất nội dung, hiển thị sai'],['Hiển thị đúng','Bình luận không còn hiển thị']],
+  grade(c){
+    const why = [], notes = [];
+    const escd = t(c, /(htmlspecialchars|htmlentities)\s*\(\s*\$c\[['"]body['"]\]/);
+    const strip = t(c, /strip_tags\s*\(/), raw = t(c, /<\?=\s*\$c\[['"]body['"]\]/);
+    const out = t(c, /\$c\[['"]body['"]\]/);
+    const blocked = escd || (strip && !raw);
+    if (!blocked) why.push('Nội dung bình luận vẫn được in ra mà chưa escape. Lọc bằng str_replace hay preg_replace không chặn hết được các dạng payload.');
+    if (strip) why.push('strip_tags() xoá luôn phần "<y và y>" trong bình luận hợp lệ. Hãy escape thay vì xoá.');
+    if (!out) why.push('Template phải vẫn in ra $c[\'body\'].');
+    if (escd && !t(c, /ENT_QUOTES/)) notes.push('Nên truyền thêm ENT_QUOTES và \'UTF-8\'. Mặc định của PHP 7.4 không escape dấu nháy đơn, sẽ thiếu an toàn nếu giá trị nằm trong thuộc tính HTML.');
+    return {rows:[blocked, blocked, escd && !strip, out], why, notes};
+  },
+  sol:`<?php foreach ($comments as $c): ?>
+  <div class="comment">
+    <b><?= htmlspecialchars($c['author'], ENT_QUOTES, 'UTF-8') ?></b>
+    <p><?= htmlspecialchars($c['body'], ENT_QUOTES, 'UTF-8') ?></p>
+  </div>
+<?php endforeach; ?>`
+},
+idor:{
+  task:'Sửa invoice.php để mỗi người chỉ đọc được hoá đơn của chính mình. Bảng invoices có cột user_id.',
+  hints:['Người đang đăng nhập là $userId, lấy từ session. Đó là nguồn duy nhất đáng tin để xác định chủ sở hữu.',
+         'Thêm điều kiện AND user_id = :uid vào câu SELECT và truyền $userId trong execute(). Không có dòng nào thì trả 404.'],
+  rows:[['200, hoá đơn của chính mình','Lỗi, chủ hoá đơn không xem được'],['Bị từ chối','200, lộ hoá đơn của user 2001'],['Bị từ chối','200, lộ hoá đơn của người khác'],['200, hoá đơn của chính mình','Lỗi, chủ hoá đơn không xem được']],
+  grade(c){
+    const why = [], notes = [];
+    const fromClient = t(c, /\$_(GET|POST|REQUEST)\[['"]user_id/);
+    const c2 = c.replace(/\$_(GET|POST|REQUEST)\[['"]user_id['"]\]/g, 'X');
+    const sqlOwn = t(c2, /user_id\s*=\s*(:\w+|\?)/i) && t(c2, /execute\s*\(\s*\[[^\]]*\$userId/);
+    const postOwn = t(c2, /\[['"]user_id['"]\]\s*(!==?|===?)\s*\$userId|\$userId\s*(!==?|===?)\s*(\(int\)\s*)?\$\w+\[['"]user_id['"]\]/);
+    const safe = sqlOwn || postOwn;
+    const keep = t(c, /json_encode\s*\(/) && t(c, /SELECT/i) && t(c, /\$_SESSION\[['"]user_id['"]\]/) && !fromClient;
+    if (fromClient) why.push('user_id do client gửi lên không chứng minh được quyền sở hữu, và client hiện tại cũng không gửi tham số này.');
+    if (!safe) why.push('Chưa có chỗ nào đối chiếu chủ hoá đơn với $userId lấy từ session.');
+    if (!keep && !fromClient) why.push('Endpoint phải vẫn kiểm tra session, truy vấn hoá đơn và trả JSON.');
+    if (safe && !t(c, /40[34]/)) notes.push('Khi không tìm thấy hoá đơn, nên trả 404 thay vì in ra "false".');
+    return {rows:[keep, safe, safe, keep], why, notes};
+  },
+  sol:`<?php
+session_start();
+$userId = $_SESSION['user_id'] ?? null;
+if ($userId === null) { http_response_code(401); exit; }
+$invoiceId = (int)($_GET['id'] ?? 0);
+$stmt = $pdo->prepare('SELECT * FROM invoices WHERE id = :id AND user_id = :uid');
+$stmt->execute([':id' => $invoiceId, ':uid' => $userId]);
+$invoice = $stmt->fetch();
+if ($invoice === false) {
+    http_response_code(404);
+    exit;
+}
+echo json_encode($invoice);`
+},
+batch:{
+  task:'Sửa import.php: dòng có plan không hợp lệ phải được ghi log và bỏ qua, các dòng còn lại vẫn được nhập, và exit code phải khác 0 khi có dòng lỗi.',
+  hints:['Kiểm tra key trước khi dùng: isset($plans[$key]). Không hợp lệ thì error_log() kèm số dòng và giá trị, rồi continue.',
+         'Đếm số dòng lỗi vào một biến, cuối file gọi exit($failed > 0 ? 1 : 0).'],
+  rows:[['Đã lưu','Không được lưu'],['Bỏ qua, log ghi rõ dòng lỗi','Job dừng, hoặc dòng lỗi bị bỏ qua mà không có log'],['Đã lưu','Không được nhập'],['Exit code khác 0, cron báo có lỗi','Exit code không phản ánh đúng kết quả']],
+  grade(c){
+    const why = [], notes = [];
+    const sup = t(c, /@\s*\$plans/), emptyCatch = t(c, /catch\s*\([^)]*\)\s*\{\s*\}/);
+    const guard = (t(c, /isset\s*\(\s*\$plans\s*\[/) || t(c, /array_key_exists\s*\(/) || t(c, /\$plans\s*\[[^\]]*\]\s*\?\?/)) && t(c, /\bcontinue\s*;/) && !sup;
+    const logged = t(c, /error_log\s*\(|STDERR|syslog\s*\(/);
+    const exitOk = t(c, /exit\s*\(\s*[^)0\s]/), keep = t(c, /save\s*\(/);
+    if (sup) why.push('Toán tử @ chỉ ẩn Notice. $plan vẫn là null và job vẫn chết ở dòng kế tiếp.');
+    if (emptyCatch) why.push('catch rỗng nuốt mất lỗi: không có log và các dòng sau không được nhập.');
+    if (!guard && !sup) why.push('Chưa kiểm tra plan có tồn tại trong $plans trước khi dùng (isset hoặc ??), hoặc chưa continue sang dòng kế tiếp.');
+    if (guard && !logged) why.push('Dòng lỗi bị bỏ qua nhưng không có log. Người trực không biết dòng nào hỏng và vì sao.');
+    if (!exitOk) why.push('exit(0) báo thành công cả khi có dòng lỗi. Exit code phải khác 0 trong trường hợp đó.');
+    if (!keep) why.push('Các dòng hợp lệ phải vẫn được gọi save().');
+    return {rows:[keep, guard && logged, guard && keep && !emptyCatch, exitOk], why, notes};
+  },
+  sol:`<?php
+$failed = 0;
+foreach ($rows as $i => $row) {
+    $email = trim($row['email'] ?? '');
+    $planKey = $row['plan'] ?? '';
+    if (!isset($plans[$planKey])) {
+        error_log("import: row {$i} unknown plan '{$planKey}', skipped");
+        $failed++;
+        continue;
+    }
+    $price = $plans[$planKey]->getPrice();
+    save($email, $price);
+}
+exit($failed > 0 ? 1 : 0);`
+},
+traversal:{
+  task:'Sửa download.php để chỉ tải được file nằm trong /var/app/uploads. File hợp lệ vẫn phải tải được.',
+  hints:['realpath() trả về đường dẫn tuyệt đối sau khi đã giải hết ../, hoặc false nếu file không tồn tại.',
+         'So tiền tố: strpos($path, $base . DIRECTORY_SEPARATOR) !== 0 nghĩa là file nằm ngoài thư mục gốc, khi đó trả 404.'],
+  rows:[['200, tải được file','Lỗi, file hợp lệ không tải được'],['Bị từ chối','200, lộ /etc/passwd'],['Bị từ chối','200, lộ /etc/passwd'],['Bị từ chối','200, lộ bảng lương trong thư mục private'],['200, tải được file','Lỗi, file hợp lệ không tải được']],
+  grade(c){
+    const why = [], notes = [];
+    const rp = t(c, /realpath\s*\(/) && t(c, /strpos\s*\(\s*\$\w+\s*,[^)]*\)\s*(!==|===)\s*0|strncmp\s*\(|substr\s*\(\s*\$\w+\s*,\s*0\s*,/);
+    const bn = t(c, /basename\s*\(/), safe = rp || bn;
+    const strip = t(c, /str_replace\s*\(\s*['"]\.\.\/?['"]/), ext = t(c, /['"]\.?pdf['"]/);
+    const keep = t(c, /readfile\s*\(/);
+    if (!safe && strip) why.push('str_replace() chỉ chạy một lượt: "....//" sau khi bị xoá "../" ở giữa lại thành "../".');
+    if (!safe && ext) why.push('Kiểm tra đuôi .pdf không ngăn được việc đi sang thư mục khác.');
+    if (!safe && !strip && !ext) why.push('Đường dẫn cuối cùng chưa được kiểm tra có còn nằm trong thư mục uploads hay không.');
+    if (!keep) why.push('File hợp lệ phải vẫn được trả về bằng readfile().');
+    if (bn && !rp) notes.push('basename() đủ dùng khi uploads không có thư mục con. Nếu có, hãy dùng realpath() và so tiền tố.');
+    return {rows:[keep, safe || strip || ext, safe || ext, safe || (strip && !ext), keep], why, notes};
+  },
+  sol:`<?php
+$base = realpath('/var/app/uploads');
+$path = realpath($base . '/' . ($_GET['file'] ?? ''));
+if ($path === false
+    || strpos($path, $base . DIRECTORY_SEPARATOR) !== 0
+    || !is_file($path)) {
+    http_response_code(404);
+    exit;
+}
+header('Content-Type: application/octet-stream');
+readfile($path);`
+},
+csrf:{
+  task:'Sửa email.php để chỉ nhận request gửi từ form của chính trang. Form đã gửi kèm trường csrf_token, và $_SESSION[\'csrf_token\'] được tạo khi hiển thị form.',
+  hints:['So sánh $_POST[\'csrf_token\'] với $_SESSION[\'csrf_token\']. Không khớp thì trả 403 và exit trước khi gọi updateEmail().',
+         'Dùng hash_equals($expected, $token). Nhớ từ chối khi phiên chưa có token, vì hash_equals(\'\', \'\') trả true.'],
+  rows:[['302, đổi email thành công','Lỗi, người dùng hợp lệ không đổi được email'],['403 Forbidden','302, email bị đổi'],['403 Forbidden','302, email bị đổi'],['302, đổi email thành công','403, người dùng hợp lệ bị chặn']],
+  grade(c){
+    const why = [], notes = [];
+    const sTok = t(c, /\$_SESSION\[['"][\w-]*(csrf|token)[\w-]*['"]\]/i), pTok = t(c, /\$_POST\[['"][\w-]*(csrf|token)[\w-]*['"]\]/i);
+    const he = t(c, /hash_equals\s*\(/), strict = t(c, /(!==|===)/);
+    const tok = sTok && pTok && (he || strict);
+    const ref = t(c, /HTTP_REFERER|HTTP_ORIGIN/);
+    const refStrict = t(c, /parse_url\s*\(/) && t(c, /(===|!==)\s*['"]shop\.example['"]|['"]shop\.example['"]\s*(===|!==)/);
+    const keep = t(c, /updateEmail\s*\(/) && t(c, /FILTER_VALIDATE_EMAIL/);
+    if (!tok) why.push(ref ? 'Kiểm tra Referer hoặc Origin dễ bị vượt qua bằng tên miền chứa chuỗi tương tự.' :
+      'Request chưa mang giá trị bí mật nào mà trang bên ngoài không biết. Hãy so sánh token trong form với token trong session.');
+    if (ref) why.push('Một số trình duyệt không gửi Referer, nên người dùng hợp lệ bị chặn oan.');
+    if (!keep) why.push('Endpoint phải vẫn validate email và gọi updateEmail().');
+    if (tok && !he) notes.push('Nên so sánh token bằng hash_equals() để không lộ thông tin qua thời gian so sánh.');
+    if (tok && he && !t(c, /===\s*''|''\s*===|empty\s*\(|isset\s*\(\s*\$_SESSION\[['"][\w-]*(csrf|token)/i)) notes.push('Hãy từ chối khi phiên chưa có token: hash_equals(\'\', \'\') trả true.');
+    return {rows:[keep, tok || ref, tok || (ref && refStrict), keep && !ref], why, notes};
+  },
+  sol:`<?php
+session_start();
+if (!isset($_SESSION['user_id'])) { http_response_code(401); exit; }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $expected = $_SESSION['csrf_token'] ?? '';
+    $token = $_POST['csrf_token'] ?? '';
+    if ($expected === '' || !is_string($token) || !hash_equals($expected, $token)) {
+        http_response_code(403);
+        exit;
+    }
+    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+    if ($email === false || $email === null) { http_response_code(400); exit; }
+    updateEmail($_SESSION['user_id'], $email);
+    header('Location: /account');
+}`
+},
+upload:{
+  task:'Sửa upload.php để file tải lên không thể chạy như PHP. Ảnh PNG thật, kể cả tên viết hoa như photo.PNG, vẫn phải lưu được.',
+  hints:['Trong $_FILES chỉ tmp_name là do server tạo. Loại file thật lấy bằng (new finfo(FILEINFO_MIME_TYPE))->file($f[\'tmp_name\']).',
+         'Đừng dùng $f[\'name\'] làm tên lưu. Tự đặt tên: bin2hex(random_bytes(16)) . \'.png\'.'],
+  rows:[['200, lưu thành công','Lỗi, ảnh hợp lệ không lưu được'],['Không chạy được như PHP','200, shell.php được lưu và chạy được'],['Không chạy được như PHP','200, shell.png.php được lưu và chạy được'],['Không chạy được như PHP','200, shell.phtml được lưu và chạy được'],['200, lưu thành công','Ảnh hợp lệ bị từ chối']],
+  grade(c){
+    const why = [], notes = [];
+    const content = t(c, /finfo|mime_content_type\s*\(|getimagesize\s*\(|exif_imagetype\s*\(/);
+    const origName = t(c, /\$dest\s*=[^;]*\$f\[['"]name['"]\]/);
+    const nameOk = !origName && t(c, /\.png['"]/);
+    const extW = t(c, /pathinfo\s*\(/) && t(c, /PATHINFO_EXTENSION/) && t(c, /['"]png['"]/);
+    const lower = t(c, /strtolower\s*\(/);
+    const hasPng = t(c, /strpos\s*\(\s*\$f\[['"]name['"]\]\s*,\s*['"]\.png['"]/);
+    const black = t(c, /['"]\.?php['"]/) && !extW;
+    const base = content || nameOk || extW, keep = t(c, /move_uploaded_file\s*\(/);
+    if (!base) why.push(black ? 'Danh sách chặn luôn thiếu trường hợp: máy chủ này cũng chạy file .phtml như PHP.' :
+      'Loại file vẫn được quyết định từ dữ liệu do client khai (type hoặc tên file).');
+    if (hasPng) why.push('strpos(..., \'.png\') coi "shell.png.php" là ảnh và từ chối "photo.PNG" viết hoa.');
+    if (extW && !lower) why.push('So sánh đuôi file cần strtolower(), nếu không "photo.PNG" bị từ chối.');
+    if (!keep) why.push('Ảnh hợp lệ phải vẫn được lưu bằng move_uploaded_file().');
+    if (base && origName) notes.push('Bản vá vẫn dùng tên file gốc từ client. Nên để server tự đặt tên và đuôi file.');
+    if (nameOk && !content) notes.push('Nên kiểm tra thêm nội dung bằng finfo để không lưu file rác dưới đuôi .png.');
+    return {rows:[keep, base || hasPng || black, base || black, base || hasPng, keep && !hasPng && (!extW || lower)], why, notes};
+  },
+  sol:`<?php
+$f = $_FILES['avatar'] ?? null;
+if ($f === null || $f['error'] !== UPLOAD_ERR_OK) { http_response_code(400); exit; }
+$mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+if ($mime !== 'image/png') { http_response_code(415); exit; }
+$name = bin2hex(random_bytes(16)) . '.png';
+$dest = __DIR__ . '/uploads/' . $name;
+move_uploaded_file($f['tmp_name'], $dest);
+echo '/uploads/' . $name;`
+},
+md5:{
+  task:'Sửa register() và login() để mật khẩu được lưu an toàn. Người dùng cũ (hash MD5 trong DB) vẫn phải đăng nhập được. Có sẵn hàm saveHash($pdo, $email, $hash) để cập nhật hash.',
+  hints:['Đăng ký: password_hash($password, PASSWORD_DEFAULT). Đăng nhập: password_verify($password, $hash).',
+         'Hash MD5 dài đúng 32 ký tự. Nếu gặp hash cũ và MD5 khớp thì cho đăng nhập, đồng thời saveHash() với hash mới.'],
+  rows:[['Đăng nhập được','Không đăng nhập được, hash cũ không còn khớp'],['Đăng nhập được','Không đăng nhập được'],['Không khả thi ở quy mô lớn','Dò ra hàng loạt, hash tính quá nhanh'],['Khác nhau, mỗi hash có salt riêng','Giống nhau']],
+  grade(c){
+    const why = [], notes = [];
+    const ph = t(c, /password_hash\s*\(/), pv = t(c, /password_verify\s*\(/), md = t(c, /md5\s*\(/);
+    const regMd5 = t(c, /\$hash\s*=\s*(md5|sha1|hash)\s*\(/);
+    if (!ph) why.push('MD5, SHA-1 hay SHA-256 đều tính rất nhanh. Hãy dùng password_hash() cho mật khẩu mới.');
+    if (ph && !pv) why.push('Hash từ password_hash() phải kiểm tra bằng password_verify(), không so sánh chuỗi được vì mỗi lần hash ra một giá trị khác.');
+    if (ph && regMd5) why.push('register() vẫn lưu hash nhanh vào DB.');
+    if (!md) why.push('Người dùng cũ còn hash MD5 trong DB. Cần giữ một nhánh kiểm tra MD5 cho họ trong login().');
+    if (ph && pv && md && !(c.split('password_hash').length > 2 || t(c, /saveHash\s*\(|UPDATE/i))) notes.push('Hash MD5 cũ vẫn nằm lại trong DB. Nên gọi saveHash() với hash mới ngay khi người dùng cũ đăng nhập thành công.');
+    return {rows:[md, (ph && pv) || (!ph && !pv), ph && pv && !regMd5, ph && !regMd5], why, notes};
+  },
+  sol:`<?php
+function register(PDO $pdo, string $email, string $password): void {
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $stmt = $pdo->prepare('INSERT INTO users (email, password) VALUES (:e, :p)');
+    $stmt->execute([':e' => $email, ':p' => $hash]);
+}
+function login(PDO $pdo, string $email, string $password): bool {
+    $stmt = $pdo->prepare('SELECT password FROM users WHERE email = :e');
+    $stmt->execute([':e' => $email]);
+    $hash = $stmt->fetchColumn();
+    if ($hash === false) {
+        return false;
+    }
+    if (strlen($hash) === 32 && hash_equals($hash, md5($password))) {
+        saveHash($pdo, $email, password_hash($password, PASSWORD_DEFAULT));
+        return true;
+    }
+    return password_verify($password, $hash);
+}`
+}};
+// Bỏ comment để mẫu nằm trong comment không được tính
+const cleanCode = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+function lintCode(c){
+  if (/\bmatch\s*\(|\?->|\bstr_(contains|starts_with|ends_with)\s*\(/.test(c)) return 'Mã dùng cú pháp hoặc hàm chỉ có từ PHP 8 (match, ?->, str_contains...). Máy chủ đang chạy PHP 7.4.';
+  const s = c.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g, '');
+  for (const pair of ['()', '{}', '[]']) if (s.split(pair[0]).length !== s.split(pair[1]).length) return 'Parse error: dấu '+pair[0]+' và '+pair[1]+' không cân nhau.';
+  return null;
+}
+function gradeHard(inc, src){
+  const c = cleanCode(src), err = lintCode(c);
+  if (err) return {rows:inc.replay.map(() => false), why:[err], notes:[], lint:true, pass:false};
+  const r = HARD[inc.id].grade(c);
+  r.pass = r.rows.every(Boolean);
+  if (!r.pass && !r.why.length) r.why.push('Bản vá chưa đạt một số kiểm tra ở trên.');
+  return r;
+}
+
 const KIND = {attack:'TẤN CÔNG', legit:'HỢP LỆ', bad:'DỮ LIỆU XẤU', check:'KIỂM TRA'};
 const STEPS = ['1 Điều tra','2 Tìm lỗi','3 Vá','4 Theo dõi'];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -636,7 +937,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ============================================================
    2. TRẠNG THÁI GAME
    ============================================================ */
-const S = {started:false, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+const S = {started:false, level:'easy', solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
 const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
 let active = -1;            // chỉ số sự cố đang báo động
 let openInc = -1;           // sự cố đang mở trong cửa sổ
@@ -654,6 +955,7 @@ function hud(){
   $('stabv').textContent = S.stab+'%';
   $('stab').classList.toggle('low', S.stab < 70);
   $('tk').textContent = S.solved.length+'/'+INCIDENTS.length;
+  $('modeTxt').textContent = S.level === 'hard' ? 'Nâng cao' : 'Cơ bản';
   if (typeof drawScreen === 'function') drawScreen();
 }
 let toastT;
@@ -992,7 +1294,7 @@ function openModal(st){
   if (i < 0) return;
   openInc = i; target = null; pending = null;
   for (const k in keys) keys[k] = false;
-  if (!prog[i]) prog[i] = {step:0, ok:false, fb:null, pick:-1, patch:-1, wrong:0};
+  if (!prog[i]) prog[i] = {step:0, ok:false, fb:null, pick:-1, patch:-1, wrong:0, hints:0, fails:0, code:null, res:null, usedSol:false};
   $('modal').classList.add('on'); render();
 }
 function closeModal(){
@@ -1020,10 +1322,32 @@ function render(){
     h += '<p class="brief">'+esc(inc.brief)+'</p><p class="ask">'+esc(inc.logAsk)+'</p>'+codeBlock(inc.logs, 'log', p, inc.logAnswer)+fb+next;
   } else if (p.step === 1) {
     h += '<p class="ask">'+esc(inc.codeAsk)+'</p>'+codeBlock(inc.code.split('\n'), 'code', p, inc.codeAnswer)+fb+next;
+  } else if (p.step === 2 && S.level === 'hard') {
+    const H = HARD[inc.id];
+    if (p.code == null) p.code = inc.code;
+    h += '<p class="ask">'+esc(H.task)+'</p>'+
+      '<textarea class="editor" id="ed-'+inc.id+'" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Mã nguồn cần sửa">'+esc(p.code)+'</textarea>'+
+      H.hints.slice(0, p.hints).map((x, i) => '<div class="fb tip">Gợi ý '+(i+1)+': '+esc(x)+'</div>').join('')+
+      '<div class="row"><button type="button" class="primary" data-act="deployHard">Triển khai bản vá</button>'+
+      '<button type="button" class="ghost" data-act="hint"'+(p.hints >= H.hints.length ? ' disabled' : '')+'>Gợi ý (−10 XP)</button>'+
+      '<button type="button" class="ghost" data-act="resetCode">Khôi phục code gốc</button>'+
+      (p.fails >= 2 ? '<button type="button" class="ghost" data-act="solution">Xem lời giải mẫu</button>' : '')+'</div>'+
+      '<p class="note">Bản vá được chấm bằng cách phân tích mã bạn viết, không chạy PHP thật. Máy chủ dùng PHP 7.4.'+(p.fails >= 2 ? ' Dùng lời giải mẫu thì chỉ nhận 40 XP.' : '')+'</p>';
   } else if (p.step === 2) {
     h += '<p class="ask">Chọn bản vá để triển khai lên '+inc.host+'.</p><div class="patches">'+inc.patches.map((pt, i) =>
       '<button type="button" class="patch'+(p.patch === i ? ' sel' : '')+'" data-act="patch" data-i="'+i+'"><b>'+String.fromCharCode(65+i)+'. '+esc(pt.name)+'</b>'+staticCode(pt.code)+'</button>').join('')+'</div>'+
       '<div class="row"><button type="button" class="primary" data-act="deploy"'+(p.patch < 0 ? ' disabled' : '')+'>Triển khai bản vá</button></div>';
+  } else if (p.res) {
+    const H = HARD[inc.id], r = p.res;
+    h += '<p class="brief">Đã triển khai bản vá của bạn. Hệ thống đang phát lại traffic để kiểm tra:</p><div class="replay">'+inc.replay.map((q, i) =>
+      '<div class="rq"><span class="tag '+q[0]+'">'+KIND[q[0]]+'</span><code>'+esc(q[1])+'</code><span class="out '+(r.rows[i] ? 'ok' : 'ng')+'">'+(r.rows[i] ? '✓ ' : '✗ ')+esc(r.rows[i] ? H.rows[i][0] : r.lint ? 'Lỗi 500, mã không chạy được' : H.rows[i][1])+'</span></div>').join('')+'</div>';
+    h += '<div class="result">';
+    if (r.pass) {
+      h += '<div class="fb ok">Bản vá của bạn vượt qua mọi kiểm tra.</div>'+r.notes.map(x => '<div class="fb tip">Lưu ý: '+esc(x)+'</div>').join('')+
+        '<div class="lesson"><h3>'+esc(inc.lesson.title)+'</h3><ul>'+inc.lesson.points.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
+        '<div class="row"><span class="reward">+'+rewardXp(p)+' XP · +50 credit</span><button type="button" class="primary" data-act="finish">Đóng ticket</button></div>';
+    } else h += '<div class="fb no"><ul>'+r.why.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div><div class="row"><button type="button" class="primary" data-act="retryHard">Rollback và sửa lại code</button></div>';
+    h += '</div>';
   } else {
     const pt = inc.patches[p.patch], good = !!pt.good;
     h += '<p class="brief">Đã triển khai bản vá '+String.fromCharCode(65+p.patch)+'. Hệ thống đang phát lại traffic để kiểm tra:</p><div class="replay">'+inc.replay.map((r, i) =>
@@ -1048,12 +1372,22 @@ function render(){
     const f = $('modal').querySelector('[data-act="next"]'); if (f) f.focus();
   }
 }
-const rewardXp = p => Math.max(40, 100-p.wrong*15);
+const rewardXp = p => p.usedSol ? 40 : Math.max(40, (p.res ? 200 : 100)-p.wrong*15-p.hints*10);
 
 $('modal').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const inc = INCIDENTS[openInc], p = prog[openInc], i = +b.dataset.i, act = b.dataset.act;
   if (act === 'close') return closeModal();
+  const ta = $('modal').querySelector('textarea.editor');
+  if (ta) p.code = ta.value;
+  if (act === 'hint') p.hints++;
+  if (act === 'resetCode') p.code = inc.code;
+  if (act === 'solution') { p.code = HARD[inc.id].sol; p.usedSol = true; }
+  if (act === 'deployHard') {
+    p.res = gradeHard(inc, p.code); p.step = 3;
+    if (!p.res.pass) { p.fails++; p.wrong++; penalty(6); }
+  }
+  if (act === 'retryHard') { p.step = 2; p.res = null; clearTimeout(replayT); }
   if (act === 'log' || act === 'code') {
     const ans = act === 'log' ? inc.logAnswer : inc.codeAnswer;
     p.pick = i;
@@ -1073,6 +1407,17 @@ $('modal').addEventListener('click', e => {
   if (act === 'retry') { p.step = 2; p.patch = -1; clearTimeout(replayT); }
   if (act === 'finish') return solve(openInc);
   render();
+});
+
+$('modal').addEventListener('input', e => {
+  if (openInc >= 0 && e.target.matches('textarea.editor')) prog[openInc].code = e.target.value;
+});
+$('modal').addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !e.target.matches('textarea.editor')) return;
+  e.preventDefault();
+  const a = e.target, s = a.selectionStart;
+  a.setRangeText('    ', s, a.selectionEnd, 'end');
+  prog[openInc].code = a.value;
 });
 
 function solve(i){
@@ -1104,17 +1449,27 @@ function showOutro(){
 /* ============================================================
    7. KHỞI ĐỘNG
    ============================================================ */
-$('startBtn').onclick = () => { S.started = true; $('intro').classList.remove('on'); setTimeout(raise, 1400); };
+$('intro').addEventListener('click', e => {
+  const b = e.target.closest('[data-level]'); if (!b) return;
+  S.level = b.dataset.level; S.started = true; $('intro').classList.remove('on'); hud();
+  if (active < 0) setTimeout(raise, 1400);
+});
+$('modeBtn').onclick = () => {
+  if (busy()) return;
+  S.level = S.level === 'hard' ? 'easy' : 'hard'; hud();
+  toast('Cấp độ: '+(S.level === 'hard' ? 'Nâng cao' : 'Cơ bản'), S.level === 'hard' ? 'Ở bước Vá, bạn tự viết code sửa. XP gấp đôi.' : 'Ở bước Vá, bạn chọn 1 trong 3 bản vá có sẵn.', true);
+};
 $('againBtn').onclick = () => {
   Object.assign(S, {solved:[], xp:0, coin:0, stab:100});
   for (const k in prog) delete prog[k];
   stations.forEach(s => setState(s, 'idle')); active = -1;
   player.position.set(0, 0, 5);
-  $('outro').classList.remove('on'); hud(); setTimeout(raise, 1200);
+  S.started = false;
+  $('outro').classList.remove('on'); $('intro').classList.add('on'); hud();
 };
 function start(d){
   if (d && d.started) {
-    S.started = true; S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
+    S.started = true; S.level = d.level === 'hard' ? 'hard' : 'easy'; S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
     S.xp = d.xp|0; S.coin = d.coin|0; S.stab = d.stab == null ? 100 : d.stab|0;
     S.solved.forEach(id => setState(stationOf(INCIDENTS.find(x => x.id === id)), 'fixed'));
     $('intro').classList.remove('on');

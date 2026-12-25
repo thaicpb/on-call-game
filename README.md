@@ -19,6 +19,15 @@ Sau đó mở http://127.0.0.1:8765/ trong trình duyệt.
 - Mỗi sự cố có 4 bước: điều tra log, tìm dòng code lỗi, chọn bản vá, theo dõi traffic phát lại.
 - Trả lời sai trừ độ ổn định hệ thống. Vá đúng nhận XP và credit.
 
+## Cấp độ
+
+Chọn khi bắt đầu, đổi được bất cứ lúc nào bằng nút Cấp độ trên thanh trên cùng.
+
+- **Cơ bản**: ở bước Vá, chọn 1 trong 3 bản vá có sẵn.
+- **Nâng cao**: ở bước Vá, tự gõ code PHP để sửa file lỗi. XP gấp đôi. Có gợi ý (mỗi gợi ý trừ 10 XP) và lời giải mẫu sau 2 lần triển khai hỏng (chỉ nhận 40 XP).
+
+Ở cấp độ Nâng cao, mã được chấm bằng phân tích mẫu (regex) trong trình duyệt, không chạy PHP thật. Bộ chấm cũng báo lỗi khi ngoặc không cân hoặc khi dùng cú pháp chỉ có từ PHP 8.
+
 ## Các sự cố
 
 | Máy | Chủ đề |
@@ -45,8 +54,9 @@ Mọi sự cố nằm trong mảng `INCIDENTS` ở đầu phần script của `i
 - `replay`: các request phát lại, mỗi request có loại (`attack`, `legit`, `bad`, `check`) và nội dung.
 - `lesson`: thẻ kiến thức hiện ra khi vá đúng.
 
+Mỗi sự cố cần thêm một mục cùng `id` trong đối tượng `HARD` cho cấp độ Nâng cao: `task` (đề bài), `hints`, `rows` (cặp kết quả đạt và hỏng cho từng request trong `replay`), `grade(c)` (trả về `rows`, `why`, `notes`) và `sol` (lời giải mẫu, phải qua được `grade`).
+
 ## Giới hạn hiện tại
 
-- Phần sửa code là chọn dòng và chọn bản vá, chưa gõ code thật.
-- Kết quả phát lại là dữ liệu soạn sẵn, không thực thi PHP.
+- Không thực thi PHP. Cấp độ Cơ bản dùng kết quả soạn sẵn; cấp độ Nâng cao chấm theo mẫu code nên có thể chấm sai với cách viết khác thường.
 - Credit chưa có chỗ tiêu.
