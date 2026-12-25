@@ -5,7 +5,7 @@
 const keys = {};
 let target = null, pending = null;      // điểm bấm trên sàn; máy sẽ mở khi tới nơi
 const modalOpen = () => $('modal').classList.contains('on');
-const busy = () => modalOpen() || $('intro').classList.contains('on') || $('outro').classList.contains('on');
+const busy = () => modalOpen() || $('intro').classList.contains('on') || $('outro').classList.contains('on') || SYSTEM_DOWN;
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && modalOpen()) { closeModal(); return; }
   if (busy()) return;

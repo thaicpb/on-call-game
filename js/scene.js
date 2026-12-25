@@ -116,16 +116,22 @@ wallScreen.position.set(0, 3.9, -8.95); scene.add(wallScreen);
 box(8.5, 2.7, .1, std(0x0a1119), 0, 3.9, -9.02);
 function drawScreen(){
   const g = scrCanvas.getContext('2d');
+  if (SYSTEM_DOWN) {
+    g.fillStyle = '#1a0606'; g.fillRect(0, 0, 1024, 300);
+    g.fillStyle = '#ff5d5d'; g.font = '700 64px ui-monospace,Menlo,Consolas,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(tx('wallDown'), 512, 150);
+    scrTex.needsUpdate = true; return;
+  }
   g.fillStyle = '#0a141f'; g.fillRect(0, 0, 1024, 300);
   g.font = '600 34px ui-monospace,Menlo,Consolas,monospace'; g.textBaseline = 'middle';
   g.fillStyle = '#8ea3b5'; g.textAlign = 'left'; g.fillText(tx('wallTitle'), 36, 44);
   g.textAlign = 'right'; g.fillStyle = S.stab < 70 ? '#ff5d5d' : '#56d68b'; g.fillText(tx('wallStab', S.stab), 988, 44);
   g.strokeStyle = '#2a4257'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 78); g.lineTo(988, 78); g.stroke();
-  INCIDENTS.forEach((inc, i) => {
+  modeList().forEach((inc, i) => {
     const x = 30+(i%5)*196, y = 104+Math.floor(i/5)*68;
-    const st = S.solved.includes(inc.id) ? [tx('wallFixed'), '#56d68b'] : i === active ? [tx('wallAlert'), '#ff5d5d'] : ['OK', '#5cd6e0'];
+    const st = S.solved.includes(inc.id) ? [tx('wallFixed'), '#56d68b'] : INCIDENTS.indexOf(inc) === active ? [tx('wallAlert'), '#ff5d5d'] : ['OK', '#5cd6e0'];
     g.fillStyle = st[1]; g.beginPath(); g.arc(x+9, y, 8, 0, 7); g.fill();
-    g.textAlign = 'left'; g.fillStyle = '#e6eef5'; g.font = '600 25px ui-monospace,Menlo,Consolas,monospace'; g.fillText(inc.host, x+26, y+2);
+    g.textAlign = 'left'; g.fillStyle = '#e6eef5'; g.font = '600 25px ui-monospace,Menlo,Consolas,monospace'; g.fillText(inc.label || inc.host, x+26, y+2);
     g.fillStyle = st[1]; g.font = '600 18px ui-monospace,Menlo,Consolas,monospace'; g.fillText(st[0], x+26, y+28);
   });
   scrTex.needsUpdate = true;

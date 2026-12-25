@@ -3,16 +3,20 @@
    6. CỬA SỔ SỰ CỐ
    ============================================================ */
 function openModal(st){
-  const i = INCIDENTS.findIndex(x => x.host === st.name);
+  // Một máy có thể có nhiều sự cố trong cùng chế độ (các kịch bản Quá tải): ưu tiên sự cố đang báo động.
+  const cur = INCIDENTS[active];
+  const i = cur && cur.host === st.name && cur.mode === S.mode ? active : INCIDENTS.findIndex(x => x.host === st.name && x.mode === S.mode);
   if (i < 0) return;
   openInc = i; target = null; pending = null;
   for (const k in keys) keys[k] = false;
   if (!prog[i]) prog[i] = {step:0, ok:false, fb:null, pick:-1, patch:-1, wrong:0, hints:0, fails:0, code:null, res:null, usedSol:false};
+  if (INCIDENTS[i].kind === 'sim') sim = null;
   $('modal').classList.add('on'); render();
 }
 function closeModal(){
   $('modal').classList.remove('on'); openInc = -1; clearTimeout(replayT);
-  if (S.solved.length === INCIDENTS.length) setTimeout(showOutro, 900);
+  stopSim(); sim = null;
+  if (allDone()) setTimeout(showOutro, 900);
 }
 function codeBlock(lines, act, p, answers){
   return '<div class="code">'+lines.map((l, i) => {
@@ -26,6 +30,7 @@ function staticCode(src){
 }
 let replayT;
 function render(){
+  if (INCIDENTS[openInc].kind === 'sim') return renderSim();
   const inc = locInc(INCIDENTS[openInc]), p = prog[openInc];
   const KIND = tx('kind');
   let h = '<div class="win"><header><span class="sev">'+inc.sev+'</span><h2 id="mTitle">'+esc(inc.title)+'<small>'+inc.host+'</small></h2><button type="button" class="x" data-act="close" aria-label="'+tx('close')+'">✕</button></header>';
@@ -90,6 +95,7 @@ const rewardXp = p => p.usedSol ? 40 : Math.max(40, (p.res ? 200 : 100)-p.wrong*
 
 $('modal').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
+  if (INCIDENTS[openInc] && INCIDENTS[openInc].kind === 'sim') return simClick(b);
   const inc = locInc(INCIDENTS[openInc]), p = prog[openInc], i = +b.dataset.i, act = b.dataset.act;
   if (act === 'close') return closeModal();
   const ta = $('modal').querySelector('textarea.editor');
@@ -134,28 +140,28 @@ $('modal').addEventListener('keydown', e => {
   prog[openInc].code = a.value;
 });
 
-function solve(i){
+function solve(i, xp){
   const inc = INCIDENTS[i], st = stationOf(inc);
   if (!S.solved.includes(inc.id)) {
-    S.solved.push(inc.id); S.xp += rewardXp(prog[i]); S.coin += 50;
+    S.solved.push(inc.id); S.xp += xp != null ? xp : rewardXp(prog[i]); S.coin += 50;
     setState(st, 'fixed');
     burst(new T.Vector3(st.group.position.x, st.top-.6, st.group.position.z+.6), 0x56d68b);
     burst(player.position.clone().setY(2), 0xf2a541);
     toast(tx('fixedToast', inc.host), tx('fixedSub', locInc(inc).lesson.title), true);
   }
-  active = -1; hud(); closeModal();
-  if (S.solved.length < INCIDENTS.length) setTimeout(raise, 2600);
+  active = -1; pressureStop(true); hud(); closeModal();
+  if (!allDone()) setTimeout(raise, 2600);
 }
 function raise(){
-  const i = INCIDENTS.findIndex(x => !S.solved.includes(x.id));
-  if (i < 0 || active >= 0) return;
-  active = i; setState(stationOf(INCIDENTS[i]), 'alert'); hud();
+  const i = INCIDENTS.findIndex(x => x.mode === S.mode && !S.solved.includes(x.id));
+  if (i < 0 || active >= 0 || !S.started || $('intro').classList.contains('on')) return;
+  active = i; setState(stationOf(INCIDENTS[i]), 'alert'); pressureStart(INCIDENTS[i]); hud();
   toast(tx('alertToast', INCIDENTS[i].sev, INCIDENTS[i].host), locInc(INCIDENTS[i]).title);
 }
 function showOutro(){
-  if (modalOpen()) return;
+  if (modalOpen() || !allDone()) return;
   $('rank').textContent = tx(S.stab >= 90 ? 'rank1' : S.stab >= 70 ? 'rank2' : 'rank3');
-  $('outroMsg').textContent = tx('outroMsg', INCIDENTS.length, INCIDENTS.map(x => locInc(x).lesson.title).join(tx('sep')));
+  $('outroMsg').textContent = tx('outroMsg', modeList().length, modeList().map(x => locInc(x).lesson.title).join(tx('sep')));
   $('oXp').textContent = S.xp; $('oCoin').textContent = S.coin; $('oStab').textContent = S.stab+'%';
   $('outro').classList.add('on'); $('againBtn').focus();
 }

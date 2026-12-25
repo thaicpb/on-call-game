@@ -62,7 +62,7 @@ function tick(now){
     }
   }
   // Đèn LED nhấp nháy
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < (SYSTEM_DOWN ? 0 : 10); i++) {
     const st = allLeds[Math.random()*allLeds.length|0], l = st.leds[Math.random()*st.leds.length|0];
     if (st.state === 'alert') l.color.setHex(Math.random() < .5 ? 0xff5d5d : 0x5a1616);
     else if (!st.desk) l.color.setHex(Math.random() < .25 ? 0x14352a : Math.random() < .2 ? 0x5cd6e0 : 0x56d68b);
@@ -85,6 +85,7 @@ function tick(now){
   const want = player.position.clone().add(camOff);
   camera.position.lerp(want, Math.min(1, dt*4));
   camera.lookAt(camera.position.x-camOff.x, 1.1, camera.position.z-camOff.z);
+  pressureUpdate(dt, time);
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }

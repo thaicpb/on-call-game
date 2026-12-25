@@ -2,11 +2,30 @@
 /* ============================================================
    7. KHỞI ĐỘNG
    ============================================================ */
+// Đặt lại đèn của các máy theo chế độ đang chơi.
+function syncStations(){
+  stations.forEach(s => setState(s, 'idle')); active = -1;
+  modeList().filter(x => S.solved.includes(x.id)).forEach(x => setState(stationOf(x), 'fixed'));
+}
+function updateIntro(){
+  document.querySelectorAll('[data-mode]').forEach(b => { b.querySelector('.prog').textContent = modeDone(b.dataset.mode).join('/'); });
+}
+function showIntro(){
+  pressureStop(false);
+  updateIntro(); $('outro').classList.remove('on'); $('intro').classList.add('on');
+}
+function startMode(m, delay){
+  S.mode = MODES.includes(m) ? m : 'sec'; S.started = true;
+  $('intro').classList.remove('on'); $('outro').classList.remove('on');
+  syncStations(); hud();
+  if (allDone()) showOutro(); else setTimeout(raise, delay || 1400);
+}
 $('intro').addEventListener('click', e => {
-  const b = e.target.closest('[data-level]'); if (!b) return;
-  S.level = HARD_ENABLED ? b.dataset.level : 'easy'; S.started = true; $('intro').classList.remove('on'); hud();
-  if (active < 0) setTimeout(raise, 1400);
+  const b = e.target.closest('[data-mode]');
+  if (b) startMode(b.dataset.mode);
 });
+$('gmodeBtn').onclick = () => { if (!busy()) showIntro(); };
+$('modesBtn').onclick = showIntro;
 $('modeBtn').onclick = () => {
   if (busy()) return;
   S.level = S.level === 'hard' ? 'easy' : 'hard'; hud();
@@ -26,32 +45,27 @@ document.addEventListener('click', e => {
   if (b) setLang(b.dataset.lang);
 });
 $('langBtn').onclick = () => setLang(LANGS[(LANGS.indexOf(LANG)+1) % LANGS.length]);
+// Chơi lại chế độ hiện tại: xoá tiến độ của riêng chế độ này, giữ XP và credit.
 $('againBtn').onclick = () => {
-  Object.assign(S, {solved:[], xp:0, coin:0, stab:100});
-  for (const k in prog) delete prog[k];
-  stations.forEach(s => setState(s, 'idle')); active = -1;
+  const ids = modeList().map(x => x.id);
+  S.solved = S.solved.filter(id => !ids.includes(id));
+  INCIDENTS.forEach((x, i) => { if (x.mode === S.mode) delete prog[i]; });
+  S.stab = 100;
   player.position.set(0, 0, 5);
-  S.started = false;
-  $('outro').classList.remove('on'); $('intro').classList.add('on'); hud();
+  startMode(S.mode);
 };
 function start(d){
-  if (!HARD_ENABLED) {
-    $('modeBtn').style.display = 'none';
-    document.querySelector('[data-level="hard"]').style.display = 'none';
-    const easy = document.querySelector('[data-level="easy"]');
-    easy.className = 'primary'; easy.textContent = ''; easy.dataset.i18n = 'startBtn';
-    easy.parentNode.style.display = 'block';
-  }
+  if (!HARD_ENABLED) $('modeBtn').style.display = 'none';
   LANG = S.lang = detectLang(d && d.lang);
+  S.pressure = !!(d && d.pressure); S.sound = !(d && d.sound === false);
   applyI18n();
   if (d && d.started) {
-    S.started = true; S.level = HARD_ENABLED && d.level === 'hard' ? 'hard' : 'easy'; S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
+    S.level = HARD_ENABLED && d.level === 'hard' ? 'hard' : 'easy';
+    S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
     S.xp = d.xp|0; S.coin = d.coin|0; S.stab = d.stab == null ? 100 : d.stab|0;
-    S.solved.forEach(id => setState(stationOf(INCIDENTS.find(x => x.id === id)), 'fixed'));
-    $('intro').classList.remove('on');
-    if (S.solved.length === INCIDENTS.length) showOutro(); else setTimeout(raise, 800);
+    startMode(d.mode, 800);
   }
-  hud();
+  updateIntro(); hud();
   requestAnimationFrame(tick);
 }
 const hot = window.claude && window.claude.hot;

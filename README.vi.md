@@ -6,7 +6,13 @@ Game 3D chạy trên trình duyệt để vừa chơi vừa học bảo mật v�
 
 Bạn là kỹ sư trực đêm trong phòng server. Khi một máy nháy đỏ, bạn tới kiểm tra, đọc log để tìm dấu hiệu bất thường, chỉ ra dòng code lỗi, chọn bản vá rồi xem traffic phát lại để biết bản vá có chặn được tấn công mà không làm hỏng chức năng. Xử lý xong nhận XP và credit.
 
-Game có 13 sự cố, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition, type juggling và vài bug đặc thù của PHP 7.4.
+Game có ba chế độ:
+
+- **Bảo mật** (13 sự cố): SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition, type juggling và vài bug đặc thù của PHP 7.4.
+- **Hiệu năng** (8 sự cố): N+1 query, thiếu index, hết bộ nhớ, khoá session, gọi dịch vụ ngoài không có timeout, việc nặng chạy trong request, cache stampede và phân trang bằng OFFSET lớn.
+- **Quá tải** (4 kịch bản): mô phỏng tải theo thời gian thực. Bạn theo dõi bảng giám sát (traffic, CPU, worker bận, tỉ lệ lỗi) và chọn hành động như thêm máy web, bật cache, rate limit, circuit breaker, rollback bản deploy hoặc kill query chậm. Mỗi hành động có chi phí và độ trễ, điểm tính theo tỉ lệ request phục vụ được.
+
+**Áp lực thời gian** là tuỳ chọn bật được cho mọi chế độ. Mỗi sự cố có đồng hồ đếm ngược, tin nhắn phàn nàn và cuộc gọi dồn về khu chăm sóc khách hàng, còi báo động to dần khi gần hết giờ. Hết giờ thì hệ thống sập và bạn phải khởi động lại sự cố đó. Âm thanh tắt được.
 
 Giao diện và nội dung sự cố có 3 ngôn ngữ: tiếng Việt, tiếng Nhật và tiếng Anh. Chọn ở màn mở đầu hoặc bằng nút Ngôn ngữ trên thanh trên cùng.
 

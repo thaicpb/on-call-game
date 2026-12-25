@@ -4,11 +4,15 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ============================================================
    2. TRẠNG THÁI GAME
    ============================================================ */
-const S = {started:false, lang:'vi', level:'easy', solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+const S = {started:false, lang:'vi', mode:'sec', level:'easy', pressure:false, sound:true, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
 const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
 let active = -1;            // chỉ số sự cố đang báo động
 let openInc = -1;           // sự cố đang mở trong cửa sổ
 const $ = id => document.getElementById(id);
+// Sự cố của chế độ đang chơi. Một máy có thể có một sự cố cho mỗi chế độ.
+const modeList = m => INCIDENTS.filter(x => x.mode === (m || S.mode));
+const modeDone = m => { const l = modeList(m); return [l.filter(x => S.solved.includes(x.id)).length, l.length]; };
+const allDone = () => { const d = modeDone(); return d[0] === d[1]; };
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const hl = s => esc(s).replace(/('[^'\n]*'|"[^"\n]*")|(\$[A-Za-z_]\w*)|\b(foreach|endforeach|as|if|exit|continue|echo|null|false|true|try|catch|die)\b/g,
   (m,a,b,c) => a ? '<i class="s">'+a+'</i>' : b ? '<i class="v">'+b+'</i>' : '<i class="k">'+c+'</i>');
@@ -21,9 +25,11 @@ function hud(){
   $('coin').textContent = S.coin;
   $('stabv').textContent = S.stab+'%';
   $('stab').classList.toggle('low', S.stab < 70);
-  $('tk').textContent = S.solved.length+'/'+INCIDENTS.length;
+  $('tk').textContent = modeDone().join('/');
+  $('gmodeTxt').textContent = tx({sec:'gmSec', perf:'gmPerf', load:'gmLoad'}[S.mode]);
   $('modeTxt').textContent = tx(S.level === 'hard' ? 'modeHard' : 'modeEasy');
   $('langTxt').textContent = tx('langName');
+  if (typeof pressureHud === 'function') pressureHud();
   if (typeof drawScreen === 'function') drawScreen();
 }
 let toastT;
@@ -33,4 +39,4 @@ function toast(title, sub, good){
   t.classList.toggle('good', !!good); t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4500);
 }
-function penalty(n){ S.stab = Math.max(0, S.stab-n); hud(); }
+function penalty(n){ S.stab = Math.max(0, S.stab-n); pressureHit(n); hud(); }
