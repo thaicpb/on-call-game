@@ -12,7 +12,7 @@ Object.assign(UI.vi, {
   prTitle:'Áp lực thời gian', prDesc:'Mỗi sự cố có giới hạn thời gian. Khách hàng phàn nàn dồn dập, còi báo động to dần. Hết giờ là hệ thống sập.',
   sndLbl:'Âm thanh', optOn:'Đang bật', optOff:'Đang tắt',
   prSafe:'Đã vá, đang theo dõi', prStats:'Request hỏng {0}% · Tin nhắn chờ {1} · Cuộc gọi chờ {2}',
-  downTitle:'Hệ thống đã sập', downMsg:'Hết giờ mà sự cố chưa được xử lý. Đội chăm sóc khách hàng còn {0} tin nhắn và {1} cuộc gọi chưa kịp trả lời.',
+  downTitle:'Hệ thống đã sập', downMsg:'Hết giờ mà hệ thống vẫn chưa hoạt động lại bình thường. Đội chăm sóc khách hàng còn {0} tin nhắn và {1} cuộc gọi chưa kịp trả lời.',
   downRetry:'Khởi động lại và thử lại', wallDown:'HỆ THỐNG ĐÃ SẬP', supportSign:'CSKH', feedAgent:'CSKH: ',
   prComplaints:['Tôi không thanh toán được!', 'Trang web bị treo rồi à?', 'Đơn hàng của tôi đâu?', 'Lỗi 500 liên tục!', 'Tôi bị trừ tiền hai lần!', 'Không đăng nhập được.', 'Bao giờ mới sửa xong?', 'Tôi sẽ chuyển sang bên khác.', 'Trang tải mãi không xong.', 'Gọi mãi không ai nghe máy!'],
   prReplies:['Dạ, em xin lỗi anh chị ạ!', 'Bên em đang xử lý gấp ạ.', 'Anh chị vui lòng chờ thêm chút ạ.', 'Em rất tiếc về sự cố này ạ.', 'Kỹ thuật đang khắc phục ạ.']
@@ -21,7 +21,7 @@ Object.assign(UI.en, {
   prTitle:'Time pressure', prDesc:'Every incident has a time limit. Customer complaints pile up and the alarm gets louder. When time runs out, the system goes down.',
   sndLbl:'Sound', optOn:'On', optOff:'Off',
   prSafe:'Patched, monitoring', prStats:'Failing requests {0}% · Messages waiting {1} · Calls waiting {2}',
-  downTitle:'The system is down', downMsg:'Time ran out before the incident was handled. The support team still has {0} messages and {1} calls unanswered.',
+  downTitle:'The system is down', downMsg:'Time ran out and the system was still not working normally. The support team still has {0} messages and {1} calls unanswered.',
   downRetry:'Restart and try again', wallDown:'SYSTEM DOWN', supportSign:'SUPPORT', feedAgent:'Support: ',
   prComplaints:['I cannot pay!', 'Is the site frozen?', 'Where is my order?', 'Error 500 again and again!', 'I was charged twice!', 'I cannot log in.', 'When will this be fixed?', 'I am switching to a competitor.', 'The page never finishes loading.', 'Nobody answers the phone!'],
   prReplies:['We are very sorry!', 'We are working on it right now.', 'Please bear with us a little longer.', 'We apologize for the trouble.', 'Engineering is fixing it.']
@@ -30,7 +30,7 @@ Object.assign(UI.ja, {
   prTitle:'タイムプレッシャー', prDesc:'インシデントごとに制限時間があります。お客様からの苦情が殺到し、警報は次第に大きくなります。時間切れになるとシステムが停止します。',
   sndLbl:'サウンド', optOn:'オン', optOff:'オフ',
   prSafe:'修正済み、監視中', prStats:'失敗リクエスト {0}% · 未対応メッセージ {1} · 待機中の電話 {2}',
-  downTitle:'システムが停止しました', downMsg:'インシデントに対処できないまま時間切れになりました。サポートチームには未対応のメッセージが{0}件、電話が{1}件残っています。',
+  downTitle:'システムが停止しました', downMsg:'システムが正常に戻らないまま時間切れになりました。サポートチームには未対応のメッセージが{0}件、電話が{1}件残っています。',
   downRetry:'再起動してやり直す', wallDown:'システム停止', supportSign:'サポート', feedAgent:'サポート: ',
   prComplaints:['決済できません！', 'サイトが固まっていますか？', '注文はどうなりましたか？', '500エラーばかりです！', '二重に請求されました！', 'ログインできません。', 'いつ直りますか？', '他社に乗り換えます。', 'ページがいつまでも開きません。', '電話がつながりません！'],
   prReplies:['大変申し訳ございません！', 'ただいま至急対応しております。', 'もう少々お待ちください。', 'ご迷惑をおかけしております。', '技術チームが復旧作業中です。']
@@ -157,7 +157,9 @@ function pressureStop(ok){
 }
 // Trả lời sai làm mất thêm thời gian (n giây).
 function pressureHit(n){ if (PR.state === 'run') PR.left -= n; }
-function pressureSimEnd(pass){ if (PR.state === 'sim' && !pass) pressureFail(); }
+// Quá tải: chỉ coi là sập khi hết giờ mà hệ thống vẫn đang hỏng. Nếu đã ổn định trở lại nhưng
+// chưa đạt mục tiêu tích luỹ thì chỉ là chưa đạt, người chơi chạy lại kịch bản như bình thường.
+function pressureSimEnd(pass, recovered){ if (PR.state === 'sim' && !pass && !recovered) pressureFail(); }
 function pressureFail(){
   PR.state = 'down'; PR.downT = 0; PR.shown = false; SYSTEM_DOWN = true;
   if (modalOpen()) closeModal();

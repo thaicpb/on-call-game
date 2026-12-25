@@ -29,6 +29,7 @@ Object.assign(UI.vi, {
   logNoRollback:'Rollback xong nhưng số liệu không đổi: bản đang chạy không phải nguyên nhân.',
   logNoKill:'Không có query chậm nào để kill.',
   resPass:'Hệ thống trụ vững.', resFail:'Chưa đạt mục tiêu.',
+  resRecovered:'Hệ thống đã ổn định trở lại, nhưng thời gian gián đoạn quá dài nên tổng số request phục vụ được còn thấp.',
   resAvail:'Bạn phục vụ được {0}% request. Mục tiêu là {1}%.', resSpent:'Đã dùng {0}/{1} điểm ngân sách.',
   resActions:'Hành động của bạn', resNone:'Bạn không thực hiện hành động nào.', tagGood:'Đúng hướng', tagWaste:'Không cần thiết'
 });
@@ -54,6 +55,7 @@ Object.assign(UI.en, {
   logNoRollback:'Rollback finished but the metrics did not change: the running version is not the cause.',
   logNoKill:'There is no slow query to kill.',
   resPass:'The system held.', resFail:'Goal not reached.',
+  resRecovered:'The system is stable again, but the outage lasted too long, so the total share of requests served is still low.',
   resAvail:'You served {0}% of requests. The goal is {1}%.', resSpent:'Used {0}/{1} budget points.',
   resActions:'Your actions', resNone:'You took no action.', tagGood:'On target', tagWaste:'Not needed'
 });
@@ -79,6 +81,7 @@ Object.assign(UI.ja, {
   logNoRollback:'ロールバックは完了しましたが、メトリクスは変わりません。稼働中のバージョンは原因ではありません。',
   logNoKill:'killできるスロークエリはありません。',
   resPass:'システムは持ちこたえました。', resFail:'目標未達です。',
+  resRecovered:'システムは安定を取り戻しましたが、障害の時間が長すぎたため、処理できたリクエストの合計はまだ低いままです。',
   resAvail:'リクエストの{0}%を処理しました。目標は{1}%です。', resSpent:'予算 {0}/{1}ポイントを使用しました。',
   resActions:'あなたの対応', resNone:'何も対応しませんでした。', tagGood:'的確', tagWaste:'不要'
 });
@@ -163,11 +166,14 @@ function simStep(){
   if (s.t >= inc.ticks) {
     s.over = true; stopSim();
     const avail = s.sumS/s.sumT*100;
-    s.pass = avail >= inc.target;
+    s.pass = Math.round(avail) >= inc.target;               // cùng cách làm tròn với số hiển thị
+    // Hệ thống được coi là đã hồi phục nếu 5 nhịp cuối gần như không còn request hỏng.
+    const tail = s.hist.slice(-5), tT = tail.reduce((a, p) => a+p[0], 0), tS = tail.reduce((a, p) => a+p[1], 0);
+    s.recovered = tS/tT >= .9;
     s.xp = Math.round(100+(avail-inc.target)*2+s.budget/2);
     if (!s.pass) penalty(8);
     renderSim();
-    pressureSimEnd(s.pass);
+    pressureSimEnd(s.pass, s.recovered);
   } else updateSim();
 }
 function stopSim(){ clearInterval(simTimer); simTimer = null; }
@@ -183,7 +189,7 @@ function renderSim(){
   } else if (sim.over) {
     const avail = Math.round(sim.sumS/sim.sumT*100);
     h += '<canvas id="sim-chart" class="chart"></canvas>'+
-      '<div class="fb '+(sim.pass ? 'ok' : 'no')+'"><b>'+tx(sim.pass ? 'resPass' : 'resFail')+'</b> '+tx('resAvail', avail, inc.target)+' '+tx('resSpent', inc.budget-sim.budget, inc.budget)+'</div>'+
+      '<div class="fb '+(sim.pass ? 'ok' : 'no')+'"><b>'+tx(sim.pass ? 'resPass' : 'resFail')+'</b> '+tx('resAvail', avail, inc.target)+' '+tx('resSpent', inc.budget-sim.budget, inc.budget)+(!sim.pass && sim.recovered ? ' '+tx('resRecovered') : '')+'</div>'+
       '<p class="ask">'+tx('resActions')+'</p>'+
       (sim.used.length ? '<div class="used">'+sim.used.map(id => '<span class="chipx '+(inc.useful.includes(id) ? 'good' : 'waste')+'">'+esc(tx('act_'+id))+' · '+tx(inc.useful.includes(id) ? 'tagGood' : 'tagWaste')+'</span>').join('')+'</div>' : '<p class="note">'+tx('resNone')+'</p>')+
       '<div class="fb tip">'+esc(sim.pass ? inc.verdict : inc.hint)+'</div>';
