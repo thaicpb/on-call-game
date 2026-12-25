@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>On-Call ca trực đêm</title>
-<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có tám sự cố: SQL injection, XSS, IDOR, batch job bị crash, path traversal, CSRF, upload file độc hại và lưu mật khẩu bằng MD5. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
+<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có mười ba sự cố, gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition và type juggling. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -152,7 +152,7 @@ button.ln:hover:not(:disabled){background:#22364a}
   <div class="chip"><span class="lbl">Credit</span><b id="coin">0</b></div>
   <div class="chip" id="stab"><span class="lbl">Ổn định</span><b id="stabv">100%</b></div>
   <button class="chip" id="modeBtn" type="button" title="Đổi cấp độ"><span class="lbl">Cấp độ</span><b id="modeTxt">Cơ bản</b></button>
-  <div class="chip"><span class="lbl">Ticket</span><b id="tk">0/8</b></div>
+  <div class="chip"><span class="lbl">Ticket</span><b id="tk">0/13</b></div>
 </div>
 
 <div id="toast" role="status"><b></b><span></span></div>
@@ -645,6 +645,281 @@ $hash = md5($password);`,
     'Dùng password_hash() và password_verify(): thuật toán chậm, salt ngẫu nhiên từng hash.',
     'Khi đổi thuật toán phải có đường chuyển đổi cho hash cũ, ví dụ nâng cấp lúc đăng nhập.',
     'Sau sự cố lộ DB: buộc đổi mật khẩu và huỷ các phiên đang mở.']}
+},
+{
+  id:'cmdi', host:'tools-01', sev:'SEV-1', title:'Trang chẩn đoán mạng chạy lệnh lạ',
+  brief:'Trang nội bộ /admin/ping.php dùng để kiểm tra kết nối tới một máy. Hệ thống giám sát thấy nó chạy cả những lệnh không phải ping. Log của tools-01:',
+  logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
+  logs:[
+    '13:02:10 GET /admin/ping.php?host=db-01.internal               200  "3 packets transmitted, 3 received"',
+    '13:05:44 GET /admin/ping.php?host=8.8.8.8;id                    200  "... uid=33(www-data) gid=33(www-data)"',
+    '13:05:51 GET /admin/ping.php?host=8.8.8.8;cat+/var/app/.env     200  "... DB_PASSWORD=..."',
+    '13:06:30 GET /admin/ping.php?host=web-02.internal              200  "3 packets transmitted, 3 received"'],
+  logAnswer:[1,2],
+  logOk:'Đúng. Dấu ; kết thúc lệnh ping và cho shell chạy thêm một lệnh khác do người gửi chọn. Đây là command injection.',
+  codeAsk:'Bấm vào dòng code tạo ra lỗ hổng.',
+  code:`<?php
+$host = $_GET['host'] ?? '';
+$out = shell_exec('ping -c 3 ' . $host);
+echo '<pre>' . htmlspecialchars((string)$out, ENT_QUOTES, 'UTF-8') . '</pre>';`,
+  codeAnswer:[3],
+  near:{2:'Đọc input chưa phải là lỗi. Hãy xem input đó được đưa vào đâu.',4:'Dòng này escape output đúng cách. Vấn đề nằm ở lệnh được chạy trước đó.'},
+  codeOk:'Đúng. Input được nối thẳng vào một chuỗi lệnh rồi đưa cho shell, nên các ký tự như ; && | $( ) đều có tác dụng.',
+  patches:[
+    {name:'Xoá dấu ; khỏi input',
+     code:`$host = str_replace(';', '', $_GET['host'] ?? '');
+$out = shell_exec('ping -c 3 ' . $host);`,
+     out:[['Ping chạy bình thường',1],['Lệnh id không chạy',1],['Lệnh cat vẫn chạy, lộ file .env',0],['ping nhận thêm tham số, chạy 100.000 gói và chiếm worker',0],['Ping chạy bình thường',1]],
+     verdict:'Shell có nhiều cách nối lệnh ngoài dấu ; như && | và $( ). Lọc từng ký tự thì luôn sót.'},
+    {name:'Kiểm tra định dạng hostname và dùng escapeshellarg()', good:true,
+     code:`$host = $_GET['host'] ?? '';
+if (!is_string($host)
+    || !preg_match('/^[a-z0-9][a-z0-9.-]{0,252}$/i', $host)) {
+    http_response_code(400);
+    exit;
+}
+$out = shell_exec('ping -c 3 ' . escapeshellarg($host));`,
+     out:[['Ping chạy bình thường',1],['400 Bad Request',1],['400 Bad Request',1],['400 Bad Request',1],['Ping chạy bình thường',1]],
+     verdict:'Danh sách cho phép chỉ nhận ký tự của hostname và không cho bắt đầu bằng dấu -. escapeshellarg() bọc giá trị thành đúng một tham số, shell không diễn giải nó nữa.'},
+    {name:'Bọc cả câu lệnh bằng escapeshellcmd()',
+     code:`$host = $_GET['host'] ?? '';
+$out = shell_exec(escapeshellcmd('ping -c 3 ' . $host));`,
+     out:[['Ping chạy bình thường',1],['Dấu ; bị vô hiệu',1],['Dấu && bị vô hiệu',1],['ping nhận thêm tham số, chạy 100.000 gói và chiếm worker',0],['Ping chạy bình thường',1]],
+     verdict:'escapeshellcmd() chặn việc nối lệnh nhưng không ngăn được chèn thêm tham số cho chính lệnh ping. Mỗi giá trị cần escapeshellarg() riêng.'}],
+  replay:[['legit','GET /admin/ping.php?host=db-01.internal'],['attack','GET /admin/ping.php?host=8.8.8.8;id'],['attack','GET /admin/ping.php?host=8.8.8.8 && cat /var/app/.env'],['attack','GET /admin/ping.php?host=-c 100000 8.8.8.8'],['legit','GET /admin/ping.php?host=web-02.internal']],
+  lesson:{title:'Command injection',points:[
+    'Nguyên nhân: nối input vào chuỗi lệnh rồi đưa cho shell.',
+    'Ưu tiên hàm PHP có sẵn thay cho lệnh shell khi có thể.',
+    'Nếu buộc phải gọi shell: kiểm tra input theo danh sách cho phép và dùng escapeshellarg() cho từng tham số.',
+    'escapeshellcmd() không chặn được việc chèn thêm tham số.']}
+},
+{
+  id:'ssrf', host:'proxy-01', sev:'SEV-1', title:'Tính năng xem trước link gọi vào mạng nội bộ',
+  brief:'Tính năng xem trước link tải nội dung của một URL do người dùng nhập. Firewall ghi nhận proxy-01 gọi tới các địa chỉ nội bộ. Log của proxy-01:',
+  logAsk:'Bấm vào một dòng log cho thấy dấu hiệu tấn công.',
+  logs:[
+    '15:30:02 POST /preview.php url=https://news.example/article-12                                      200  fetched 48 KB',
+    '15:31:15 POST /preview.php url=http://169.254.169.254/latest/meta-data/iam/security-credentials/   200  fetched 1 KB',
+    '15:31:20 POST /preview.php url=http://localhost:6379/                                               200  fetched 0 KB',
+    '15:31:26 POST /preview.php url=file:///etc/passwd                                                   200  fetched 2 KB'],
+  logAnswer:[1,2,3],
+  logOk:'Đúng. Máy chủ bị sai đi lấy dữ liệu ở nơi chỉ nó mới tới được: dịch vụ metadata của cloud, Redis trên localhost và file cục bộ. Đây là SSRF.',
+  codeAsk:'Bấm vào dòng code tạo ra lỗ hổng.',
+  code:`<?php
+$url = $_POST['url'] ?? '';
+if (!filter_var($url, FILTER_VALIDATE_URL)) { http_response_code(400); exit; }
+$html = file_get_contents($url);
+echo json_encode(['title' => extractTitle($html)]);`,
+  codeAnswer:[4],
+  near:{3:'FILTER_VALIDATE_URL chỉ kiểm tra cú pháp. http://169.254.169.254/ là một URL đúng cú pháp.',2:'Đọc input chưa phải là lỗi. Hãy xem máy chủ làm gì với URL đó.'},
+  codeOk:'Đúng. Máy chủ tải bất kỳ URL nào người dùng đưa, với mọi giao thức và mọi đích đến, kể cả mạng nội bộ.',
+  patches:[
+    {name:'Chặn chuỗi 169.254 và localhost',
+     code:`if (strpos($url, '169.254') !== false
+    || strpos($url, 'localhost') !== false) {
+    http_response_code(403);
+    exit;
+}`,
+     out:[['200, lấy được tiêu đề',1],['403 Forbidden',1],['200, gọi được Redis nội bộ',0],['200, lộ /etc/passwd',0],['200, gọi được trang admin nội bộ',0]],
+     verdict:'Cùng một đích có nhiều cách viết: 127.0.0.1, giao thức file://, hoặc một tên miền mà DNS trỏ về IP nội bộ.'},
+    {name:'Chỉ cho http/https và chặn IP nội bộ sau khi phân giải', good:true,
+     code:`$parts = parse_url($url);
+$scheme = strtolower($parts['scheme'] ?? '');
+$host = $parts['host'] ?? '';
+if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+    http_response_code(400);
+    exit;
+}
+$ip = gethostbyname($host);
+if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4
+        | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+    http_response_code(403);
+    exit;
+}`,
+     out:[['200, lấy được tiêu đề',1],['403 Forbidden',1],['403 Forbidden',1],['400 Bad Request',1],['403 Forbidden',1]],
+     verdict:'Quyết định dựa trên địa chỉ IP thật sau khi phân giải, không dựa trên chuỗi URL. Khi triển khai thật cần thêm: tắt tự động chuyển hướng và kết nối tới đúng IP đã kiểm tra.'},
+    {name:'Chỉ cho URL bắt đầu bằng https://',
+     code:`if (strpos($url, 'https://') !== 0) {
+    http_response_code(400);
+    exit;
+}`,
+     out:[['200, lấy được tiêu đề',1],['400 Bad Request',1],['400 Bad Request',1],['400 Bad Request',1],['200, gọi được trang admin nội bộ',0]],
+     verdict:'Giao thức https không nói lên đích đến. Tên miền của kẻ tấn công vẫn có thể trỏ về một IP trong mạng nội bộ.'}],
+  replay:[['legit','url=https://news.example/article-12'],['attack','url=http://169.254.169.254/latest/meta-data/'],['attack','url=http://127.0.0.1:6379/'],['attack','url=file:///etc/passwd'],['attack','url=https://internal.attacker.example/admin (DNS trỏ về 10.0.0.5)']],
+  lesson:{title:'SSRF (Server-side request forgery)',points:[
+    'Máy chủ nằm trong mạng nội bộ nên tới được những nơi người dùng không tới được.',
+    'Chỉ cho phép giao thức http và https.',
+    'Phân giải tên miền rồi chặn dải IP nội bộ, loopback và link-local.',
+    'Tắt tự động chuyển hướng, vì trang bên ngoài có thể chuyển hướng về địa chỉ nội bộ.']}
+},
+{
+  id:'mass', host:'api-02', sev:'SEV-1', title:'Tài khoản thường tự nâng quyền admin',
+  brief:'Một tài khoản thường vừa truy cập được trang quản trị. Log của api-02:',
+  logAsk:'Bấm vào dòng log cho thấy request bất thường.',
+  logs:[
+    '10:11:05 user=2001 POST /api/profile.php  {"name":"An","phone":"0901234567"}   200',
+    '10:14:22 user=1337 POST /api/profile.php  {"name":"x","role":"admin"}           200',
+    '10:14:30 user=1337 GET  /admin/users.php                                        200',
+    '10:15:02 user=1337 POST /api/profile.php  {"name":"x","credit":999999}          200'],
+  logAnswer:[1,3],
+  logHint:{2:'Đây là hậu quả: user 1337 đã vào được trang quản trị. Hãy tìm request khiến họ có quyền đó.'},
+  logOk:'Đúng. API cập nhật hồ sơ nhận cả những trường mà người dùng không được phép tự sửa, như role và credit. Đây là mass assignment.',
+  codeAsk:'Bấm vào một dòng trong đoạn code quyết định cột nào được cập nhật.',
+  code:`<?php
+$data = json_decode(file_get_contents('php://input'), true);
+if (!is_array($data)) { http_response_code(400); exit; }
+$sets = [];
+foreach ($data as $col => $val) {
+    $sets[] = "$col = :$col";
+}
+$sql = 'UPDATE users SET ' . implode(', ', $sets) . ' WHERE id = :id';
+$stmt = $pdo->prepare($sql);
+$stmt->execute($data + ['id' => $userId]);`,
+  codeAnswer:[5,6],
+  near:{3:'Kiểm tra body là mảng thì đúng, nhưng chưa nói gì về những key nào được phép.',8:'Câu UPDATE chỉ ghép lại những gì vòng lặp phía trên đã chọn.'},
+  codeOk:'Đúng. Vòng lặp lấy mọi key trong body làm tên cột. Client quyết định cột nào được ghi, và tên cột còn được nối thẳng vào câu SQL.',
+  patches:[
+    {name:'Xoá key role trước khi cập nhật',
+     code:`unset($data['role']);`,
+     out:[['200, đã cập nhật',1],['role bị bỏ qua',1],['200, credit thành 999.999',0],['200, đã cập nhật',1]],
+     verdict:'Danh sách chặn phải biết trước mọi cột nhạy cảm, kể cả cột sẽ thêm sau này. Ở đây cột credit vẫn ghi được.'},
+    {name:'Chỉ nhận các cột trong danh sách cho phép', good:true,
+     code:`$allowed = ['name', 'phone'];
+$data = array_intersect_key($data, array_flip($allowed));
+if ($data === []) {
+    http_response_code(400);
+    exit;
+}`,
+     out:[['200, đã cập nhật',1],['Chỉ name được cập nhật, role bị bỏ qua',1],['Chỉ name được cập nhật, credit bị bỏ qua',1],['200, đã cập nhật',1]],
+     verdict:'Server quyết định cột nào được sửa. Cột mới thêm vào bảng sau này mặc định không ghi được qua API này, và tên cột trong SQL chỉ còn các giá trị cố định.'},
+    {name:'Chỉ nhận giá trị kiểu chuỗi',
+     code:`foreach ($data as $val) {
+    if (!is_string($val)) {
+        http_response_code(400);
+        exit;
+    }
+}`,
+     out:[['200, đã cập nhật',1],['200, role thành admin',0],['400 Bad Request',1],['200, đã cập nhật',1]],
+     verdict:'Kiểm tra kiểu dữ liệu không trả lời câu hỏi "người này có được sửa cột này không". "admin" vẫn là một chuỗi hợp lệ.'}],
+  replay:[['legit','user=2001 {"name":"An","phone":"0901234567"}'],['attack','user=1337 {"name":"x","role":"admin"}'],['attack','user=1337 {"name":"x","credit":999999}'],['legit','user=2001 {"phone":"0907654321"}']],
+  lesson:{title:'Mass assignment',points:[
+    'Nguyên nhân: đưa nguyên dữ liệu client gửi vào câu lệnh ghi DB.',
+    'Dùng danh sách cho phép: liệt kê rõ các trường người dùng được tự sửa.',
+    'Danh sách chặn sẽ thiếu ngay khi bảng có thêm cột mới.',
+    'Tên cột trong SQL không bao giờ lấy từ input.']}
+},
+{
+  id:'race', host:'shop-01', sev:'SEV-2', title:'Mã giảm giá dùng một lần bị dùng hai lần',
+  brief:'Kế toán phát hiện một mã nạp credit dùng một lần đã cộng tiền hai lần cho cùng một tài khoản. Log của shop-01:',
+  logAsk:'Bấm vào một dòng cho thấy mã đã được xử lý lần thứ hai.',
+  logs:[
+    '21:00:00.101 user=3050 POST /redeem.php code=TET50  check used=0 -> credit +500000 -> used=1',
+    '21:00:07.312 user=4410 POST /redeem.php code=VIP1   check used=0',
+    '21:00:07.313 user=4410 POST /redeem.php code=VIP1   check used=0',
+    '21:00:07.330 user=4410 credit +500000 (VIP1)',
+    '21:00:07.331 user=4410 credit +500000 (VIP1)'],
+  logAnswer:[2,4],
+  logHint:{1:'Dòng này bình thường nếu đứng một mình. Hãy xem dòng ngay sau nó.',3:'Lần cộng tiền đầu tiên là hợp lệ. Hãy xem dòng ngay sau nó.'},
+  logOk:'Đúng. Hai request tới cách nhau 1 mili giây. Cả hai đều kiểm tra khi mã còn used=0, nên cả hai đều được cộng tiền. Đây là race condition.',
+  codeAsk:'Bấm vào một trong hai dòng tạo thành cặp "kiểm tra rồi mới ghi" không nguyên tử.',
+  code:`<?php
+$stmt = $pdo->prepare('SELECT used FROM coupons WHERE code = :c');
+$stmt->execute([':c' => $code]);
+$used = $stmt->fetchColumn();
+if ($used === false || (int)$used === 1) { http_response_code(409); exit; }
+addCredit($pdo, $userId, 500000);
+$pdo->prepare('UPDATE coupons SET used = 1 WHERE code = :c')->execute([':c' => $code]);`,
+  codeAnswer:[5,7],
+  near:{6:'Cộng credit là hành động đúng. Vấn đề là nó chạy dựa trên một lần kiểm tra có thể đã cũ.',2:'Câu SELECT này không sai về cú pháp. Hãy nghĩ xem giữa lúc đọc và lúc ghi, request khác có chen vào được không.'},
+  codeOk:'Đúng. Giữa lúc kiểm tra used và lúc ghi used = 1 có một khoảng trống. Request thứ hai chen vào khoảng đó sẽ thấy mã vẫn chưa dùng.',
+  patches:[
+    {name:'Kiểm tra thêm một lần nữa ngay trước khi cộng tiền',
+     code:`$stmt->execute([':c' => $code]);
+if ((int)$stmt->fetchColumn() === 1) {
+    http_response_code(409);
+    exit;
+}
+addCredit($pdo, $userId, 500000);`,
+     out:[['200, cộng 500.000',1],['Cả hai request đều được cộng tiền',0],['Cả hai request đều được cộng tiền',0],['409 Conflict',1]],
+     verdict:'Kiểm tra hai lần chỉ thu hẹp khoảng trống chứ không xoá được nó. Hai request vẫn có thể cùng đọc used=0.'},
+    {name:'UPDATE có điều kiện và kiểm tra rowCount() trong transaction', good:true,
+     code:`$pdo->beginTransaction();
+$stmt = $pdo->prepare(
+    'UPDATE coupons SET used = 1 WHERE code = :c AND used = 0'
+);
+$stmt->execute([':c' => $code]);
+if ($stmt->rowCount() !== 1) {
+    $pdo->rollBack();
+    http_response_code(409);
+    exit;
+}
+addCredit($pdo, $userId, 500000);
+$pdo->commit();`,
+     out:[['200, cộng 500.000',1],['Một request thành công, request kia nhận 409',1],['Một request thành công, request kia nhận 409',1],['409 Conflict',1]],
+     verdict:'Việc kiểm tra và ghi nằm trong cùng một câu UPDATE nên DB đảm bảo chỉ một request đổi được used từ 0 sang 1. Transaction giữ cho việc đánh dấu và cộng tiền cùng thành công hoặc cùng huỷ.'},
+    {name:'Khoá bằng flock() trên một file cục bộ',
+     code:`$lock = fopen('/tmp/coupon.lock', 'c');
+flock($lock, LOCK_EX);
+// ... kiểm tra và cộng tiền như cũ ...
+flock($lock, LOCK_UN);`,
+     out:[['200, cộng 500.000',1],['Một request thành công, request kia nhận 409',1],['Cả hai request đều được cộng tiền',0],['409 Conflict',1]],
+     verdict:'File khoá chỉ có tác dụng trong một máy. Hệ thống chạy nhiều web server sau load balancer, hai request rơi vào hai máy khác nhau thì không khoá được nhau.'}],
+  replay:[['legit','Một request dùng mã TET50 lần đầu'],['attack','Hai request đồng thời cùng mã VIP1, tới cùng một web server'],['attack','Hai request đồng thời cùng mã VIP1, tới hai web server khác nhau'],['legit','Dùng lại mã TET50 đã dùng']],
+  lesson:{title:'Race condition (kiểm tra rồi mới ghi)',points:[
+    'Kiểm tra bằng SELECT rồi mới UPDATE là hai bước, request khác có thể chen vào giữa.',
+    'Gộp điều kiện vào chính câu UPDATE và kiểm tra rowCount().',
+    'Dùng transaction để các thay đổi liên quan cùng thành công hoặc cùng huỷ.',
+    'Khoá ở tầng ứng dụng (file, biến trong bộ nhớ) không có tác dụng khi chạy nhiều máy.']}
+},
+{
+  id:'juggle', host:'auth-02', sev:'SEV-1', title:'Đặt lại mật khẩu không cần token đúng',
+  brief:'Mật khẩu của tài khoản admin vừa bị đổi qua API đặt lại mật khẩu, dù không ai nhận được email chứa token. Log của auth-02:',
+  logAsk:'Bấm vào dòng log cho thấy request bất thường.',
+  logs:[
+    '04:10:11 POST /api/reset.php {"email":"an@shop.example","token":"9f2c1e7a...","password":"***"}     200',
+    '04:12:40 POST /api/reset.php {"email":"admin@shop.example","token":true,"password":"***"}           200',
+    '04:12:55 login ok user=admin@shop.example ip=203.0.113.50',
+    '04:13:20 POST /api/reset.php {"email":"binh@shop.example","token":0,"password":"***"}               200'],
+  logAnswer:[1,3],
+  logHint:{2:'Đây là hậu quả: kẻ tấn công đăng nhập bằng mật khẩu vừa đặt. Hãy tìm request đã đổi mật khẩu.'},
+  logOk:'Đúng. Token gửi lên là true và 0 chứ không phải chuỗi, vậy mà vẫn được chấp nhận. Đây là lỗi so sánh lỏng (type juggling) của PHP.',
+  codeAsk:'Bấm vào dòng code so sánh token.',
+  code:`<?php
+$in = json_decode(file_get_contents('php://input'), true);
+$row = findResetToken($pdo, $in['email'] ?? '');
+if ($row === null) { http_response_code(404); exit; }
+if ($in['token'] == $row['token']) {
+    setPassword($pdo, $row['user_id'], $in['password']);
+    echo 'ok';
+}`,
+  codeAnswer:[5],
+  near:{2:'json_decode() giữ nguyên kiểu dữ liệu của JSON, nên token có thể là true, số hoặc mảng. Dòng nào dùng token mà không kiểm tra kiểu?',6:'Dòng này chỉ chạy khi phép so sánh phía trên trả true.'},
+  codeOk:'Đúng. Toán tử == ép kiểu trước khi so sánh. Ở PHP 7.4, true == "chuỗi bất kỳ khác rỗng" là đúng, và 0 == "abc" cũng đúng.',
+  patches:[
+    {name:'Loại giá trị rỗng rồi vẫn so sánh bằng ==',
+     code:`if ($in['token'] != false && $in['token'] == $row['token']) {`,
+     out:[['200, đổi mật khẩu thành công',1],['200, mật khẩu bị đổi',0],['Bị từ chối',1],['Bị từ chối',1],['Bị từ chối',1]],
+     verdict:'Giá trị 0 và mảng rỗng bị loại, nhưng true vẫn đi qua và true == "chuỗi token" vẫn đúng.'},
+    {name:'Kiểm tra kiểu chuỗi rồi so sánh bằng hash_equals()', good:true,
+     code:`$token = $in['token'] ?? null;
+if (!is_string($token) || !hash_equals($row['token'], $token)) {
+    http_response_code(403);
+    exit;
+}
+setPassword($pdo, $row['user_id'], $in['password']);
+echo 'ok';`,
+     out:[['200, đổi mật khẩu thành công',1],['403 Forbidden',1],['403 Forbidden',1],['403 Forbidden',1],['403 Forbidden',1]],
+     verdict:'Chỉ chuỗi mới được so sánh, và hash_equals() so sánh đúng từng byte, không ép kiểu, không lộ thông tin qua thời gian chạy.'},
+    {name:'So sánh bằng strcmp()',
+     code:`if (strcmp($in['token'], $row['token']) == 0) {`,
+     out:[['200, đổi mật khẩu thành công',1],['Bị từ chối',1],['Bị từ chối',1],['200, mật khẩu bị đổi',0],['Bị từ chối',1]],
+     verdict:'Khi nhận một mảng, strcmp() ở PHP 7.4 phát Warning và trả null. null == 0 là đúng, nên token dạng mảng đi qua.'}],
+  replay:[['legit','{"token":"9f2c1e7a..."} (đúng token trong email)'],['attack','{"token":true}'],['attack','{"token":0}'],['attack','{"token":[]}'],['legit','{"token":"sai-token"}']],
+  lesson:{title:'Type juggling (so sánh lỏng trong PHP)',points:[
+    'Toán tử == ép kiểu trước khi so sánh. Ở PHP 7.4, 0 == "abc" và true == "abc" đều đúng.',
+    'Dữ liệu từ JSON có thể là bool, số hoặc mảng. Kiểm tra kiểu trước khi dùng.',
+    'So sánh giá trị bí mật bằng hash_equals(), các trường hợp khác dùng ===.',
+    'strcmp() với mảng trả null, và null == 0 là đúng.']}
 }];
 
 /* ============================================================
@@ -1049,7 +1324,8 @@ function makeRack(x, z, name){
 }
 const rowA = -4.6, rowB = 1.4;
 const names = {'-6.5,-4.6':'web-01', '6.5,-4.6':'api-01', '6.5,1.4':'web-02',
-  '-4,1.4':'file-01', '-4,-4.6':'web-03', '9,-4.6':'cdn-01', '-9,1.4':'auth-01'};
+  '-4,1.4':'file-01', '-4,-4.6':'web-03', '9,-4.6':'cdn-01', '-9,1.4':'auth-01',
+  '9,1.4':'tools-01', '-9,-4.6':'proxy-01', '4,-4.6':'api-02', '-6.5,1.4':'shop-01', '4,1.4':'auth-02'};
 let n = 3;
 for (const z of [rowA, rowB]) for (const x of [-9, -6.5, -4, 4, 6.5, 9]) {
   const key = x+','+z;
@@ -1091,11 +1367,11 @@ function drawScreen(){
   g.textAlign = 'right'; g.fillStyle = S.stab < 70 ? '#ff5d5d' : '#56d68b'; g.fillText('ỔN ĐỊNH '+S.stab+'%', 988, 44);
   g.strokeStyle = '#2a4257'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 78); g.lineTo(988, 78); g.stroke();
   INCIDENTS.forEach((inc, i) => {
-    const x = 36+(i%4)*244, y = 122+Math.floor(i/4)*96;
+    const x = 30+(i%5)*196, y = 104+Math.floor(i/5)*68;
     const st = S.solved.includes(inc.id) ? ['ĐÃ VÁ', '#56d68b'] : i === active ? ['BÁO ĐỘNG', '#ff5d5d'] : ['OK', '#5cd6e0'];
-    g.fillStyle = st[1]; g.beginPath(); g.arc(x+12, y, 11, 0, 7); g.fill();
-    g.textAlign = 'left'; g.fillStyle = '#e6eef5'; g.font = '600 32px ui-monospace,Menlo,Consolas,monospace'; g.fillText(inc.host, x+34, y+2);
-    g.fillStyle = st[1]; g.font = '600 24px ui-monospace,Menlo,Consolas,monospace'; g.fillText(st[0], x+34, y+38);
+    g.fillStyle = st[1]; g.beginPath(); g.arc(x+9, y, 8, 0, 7); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#e6eef5'; g.font = '600 25px ui-monospace,Menlo,Consolas,monospace'; g.fillText(inc.host, x+26, y+2);
+    g.fillStyle = st[1]; g.font = '600 18px ui-monospace,Menlo,Consolas,monospace'; g.fillText(st[0], x+26, y+28);
   });
   scrTex.needsUpdate = true;
 }
@@ -1324,7 +1600,7 @@ function render(){
     h += '<p class="brief">'+esc(inc.brief)+'</p><p class="ask">'+esc(inc.logAsk)+'</p>'+codeBlock(inc.logs, 'log', p, inc.logAnswer)+fb+next;
   } else if (p.step === 1) {
     h += '<p class="ask">'+esc(inc.codeAsk)+'</p>'+codeBlock(inc.code.split('\n'), 'code', p, inc.codeAnswer)+fb+next;
-  } else if (p.step === 2 && S.level === 'hard') {
+  } else if (p.step === 2 && S.level === 'hard' && HARD[inc.id]) {
     const H = HARD[inc.id];
     if (p.code == null) p.code = inc.code;
     h += '<p class="ask">'+esc(H.task)+'</p>'+

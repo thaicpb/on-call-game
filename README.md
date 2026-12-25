@@ -42,6 +42,11 @@ Khi bật, cấp độ được chọn lúc bắt đầu và đổi được b�
 | web-03 | CSRF |
 | cdn-01 | Upload file không kiểm soát |
 | auth-01 | Lưu mật khẩu bằng MD5 |
+| tools-01 | Command injection |
+| proxy-01 | SSRF |
+| api-02 | Mass assignment |
+| shop-01 | Race condition |
+| auth-02 | Type juggling (so sánh lỏng) |
 
 Code mẫu trong game viết cho PHP 7.4.
 
@@ -49,14 +54,16 @@ Code mẫu trong game viết cho PHP 7.4.
 
 Mọi sự cố nằm trong mảng `INCIDENTS` ở đầu phần script của `index.html`. Mỗi phần tử gồm:
 
-- `host`: tên máy. Phải khớp với một máy trong cảnh 3D (bảng `names` hoặc bàn `batch-01`).
+- `host`: tên máy. Phải khớp với một máy trong cảnh 3D (bảng `names` hoặc bàn `batch-01`). Hiện cả 12 rack và bàn trực đều đã có sự cố, nên sự cố tiếp theo cần thêm máy mới vào cảnh.
 - `logs`, `logAnswer`: các dòng log và chỉ số (từ 0) của dòng đúng.
 - `code`, `codeAnswer`: đoạn code và số dòng (từ 1) của dòng lỗi.
 - `patches`: ba bản vá, đúng một bản có `good: true`. Mảng `out` của mỗi bản vá phải dài bằng `replay`.
 - `replay`: các request phát lại, mỗi request có loại (`attack`, `legit`, `bad`, `check`) và nội dung.
 - `lesson`: thẻ kiến thức hiện ra khi vá đúng.
 
-Mỗi sự cố cần thêm một mục cùng `id` trong đối tượng `HARD` cho cấp độ Nâng cao: `task` (đề bài), `hints`, `rows` (cặp kết quả đạt và hỏng cho từng request trong `replay`), `grade(c)` (trả về `rows`, `why`, `notes`) và `sol` (lời giải mẫu, phải qua được `grade`).
+Năm sự cố thêm sau (tools-01, proxy-01, api-02, shop-01, auth-02) chưa có mục trong `HARD`; khi bật cấp độ Nâng cao, các sự cố này vẫn dùng cách chọn bản vá.
+
+Để một sự cố dùng được cấp độ Nâng cao, thêm một mục cùng `id` trong đối tượng `HARD` cho cấp độ Nâng cao: `task` (đề bài), `hints`, `rows` (cặp kết quả đạt và hỏng cho từng request trong `replay`), `grade(c)` (trả về `rows`, `why`, `notes`) và `sol` (lời giải mẫu, phải qua được `grade`).
 
 ## Giới hạn hiện tại
 
