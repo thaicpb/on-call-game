@@ -287,12 +287,28 @@ const CALL_TEAM = [
   {id:'cs', name:'Mai', skin:'#8d5a3b', hair:'#17120f', top:'#f2a541'}
 ];
 const CALL = {sig:'', inc:-1, speaker:'', key:'', pick:0, hurried:-1};
-function callFace(m){
+// Biểu cảm của cả nhóm đổi theo diễn biến: vui khi đúng, buồn khi sai, lo khi sắp hết giờ.
+const CALL_MOOD = {wrong:'sad', bad:'sad', simFail:'sad', hurry:'worry', right:'happy', good:'happy', simPass:'happy'};
+function callFace(m, mood){
+  const ink = '#2a1c16';
+  let face;
+  if (mood === 'sad') face =
+    '<path d="M22 26.5 L28 24.2 M42 26.5 L36 24.2" stroke="'+ink+'" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<circle cx="26" cy="31" r="2" fill="'+ink+'"/><circle cx="38" cy="31" r="2" fill="'+ink+'"/>'+
+    '<path d="M27 39 Q32 35 37 39" stroke="#b5523f" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+  else if (mood === 'worry') face =
+    '<path d="M22 25 L28 26.5 M42 25 L36 26.5" stroke="'+ink+'" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<circle cx="26" cy="31" r="2.3" fill="'+ink+'"/><circle cx="38" cy="31" r="2.3" fill="'+ink+'"/>'+
+    '<ellipse cx="32" cy="38.5" rx="2.6" ry="3" fill="#8a3a2c"/>';
+  else if (mood === 'happy') face =
+    '<path d="M23.5 30.5 Q26 27.5 28.5 30.5 M35.5 30.5 Q38 27.5 40.5 30.5" stroke="'+ink+'" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+
+    '<path d="M26 35 Q32 43 38 35 Z" fill="#b5523f"/>';
+  else face =
+    '<circle cx="26" cy="30" r="2" fill="'+ink+'"/><circle cx="38" cy="30" r="2" fill="'+ink+'"/>'+
+    '<path d="M27 36 Q32 40 37 36" stroke="#b5523f" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
   return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#1c2a3a"/>'+
     '<path d="M10 64 C10 46 54 46 54 64 Z" fill="'+m.top+'"/><circle cx="32" cy="29" r="15" fill="'+m.skin+'"/>'+
-    '<path d="M16 28 C15 10 49 10 48 28 C44 18 20 18 16 28 Z" fill="'+m.hair+'"/>'+
-    '<circle cx="26" cy="30" r="2" fill="#2a1c16"/><circle cx="38" cy="30" r="2" fill="#2a1c16"/>'+
-    '<path d="M27 36 Q32 40 37 36" stroke="#b5523f" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+    '<path d="M16 28 C15 10 49 10 48 28 C44 18 20 18 16 28 Z" fill="'+m.hair+'"/>'+face+'</svg>';
 }
 // Lưu khoá của câu thoại chứ không lưu chữ, để câu đang hiện đổi theo khi người chơi đổi ngôn ngữ.
 function callSay(who, key){
@@ -304,10 +320,11 @@ function callPaint(){
   const sp = CALL_TEAM.find(m => m.id === CALL.speaker) || CALL_TEAM[0];
   let text = '';
   if (CALL.key) { const v = tx('call_'+CALL.key); text = Array.isArray(v) ? v[CALL.pick*v.length|0] : v; }
+  const mood = CALL_MOOD[CALL.key];
   $('meet').innerHTML = '<header><span class="rec"></span><b>'+tx('callTitle')+'</b><span class="mshare">'+tx('callShare')+'</span></header>'+
-    '<div class="mbig'+(text ? ' speaking' : '')+'">'+callFace(sp)+'<span><b>'+sp.name+'</b>'+tx('role_'+sp.id)+'</span></div>'+
+    '<div class="mbig'+(text ? ' speaking' : '')+(mood === 'sad' || mood === 'worry' ? ' down' : '')+'">'+callFace(sp, mood)+'<span><b>'+sp.name+'</b>'+tx('role_'+sp.id)+'</span></div>'+
     '<p class="mcap" aria-live="polite">'+esc(text)+'</p>'+
-    '<div class="mgrid">'+CALL_TEAM.filter(m => m !== sp).map(m => '<div class="mtile">'+callFace(m)+'<span>'+m.name+'</span></div>').join('')+
+    '<div class="mgrid">'+CALL_TEAM.filter(m => m !== sp).map(m => '<div class="mtile">'+callFace(m, mood)+'<span>'+m.name+'</span></div>').join('')+
     '<div class="mtile you"><i>'+tx('role_you')+'</i><span>'+tx('callShare')+'</span></div></div>';
 }
 // Màn hình hẹp: bấm tiêu đề để mở khung cuộc họp ra hoặc thu lại.

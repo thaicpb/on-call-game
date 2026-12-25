@@ -276,3 +276,7 @@ body.theme-office .brand small{color:var(--ink)}
   #modal.on:has(.wide) ~ #meet:not(.open){width:auto}
   #modal.on:has(.wide) ~ #meet:not(.open) .mbig,#modal.on:has(.wide) ~ #meet:not(.open) .mcap,#modal.on:has(.wide) ~ #meet:not(.open) .mgrid,#modal.on:has(.wide) ~ #meet:not(.open) .mshare{display:none}
 }
+
+/* Khung cuộc họp: viền và vạch lời thoại đổi sang đỏ khi cả nhóm đang buồn hoặc lo */
+.mbig.speaking.down{border-color:var(--bad)}
+.mbig.down + .mcap{border-left-color:var(--bad)}
