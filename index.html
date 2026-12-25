@@ -28,8 +28,6 @@
 <div id="prompt"><button id="promptBtn" type="button"></button></div>
 <div id="help" data-i18n-html="help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hoặc bấm vào sàn để di chuyển · <kbd>E</kbd> kiểm tra máy đang báo động · <kbd>Esc</kbd> đóng cửa sổ</div>
 
-<div id="feed" aria-hidden="true"></div>
-
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div>
 
 <div class="overlay on" id="intro">
@@ -86,6 +84,13 @@
 </div>
 
 <div id="ptimer" hidden><div id="pbar"><i></i></div><div class="pill"><b id="ptime">02:00</b><span id="pstats"></span></div></div>
+
+<div id="chat" hidden>
+  <header><b id="chatTitleTxt" data-i18n="chatTitle">Chat chăm sóc khách hàng</b><span id="chatStats"></span></header>
+  <p id="chatEmpty" data-i18n="chatEmpty">Chưa có tin nhắn nào.</p>
+  <div id="chatBody" tabindex="0" role="log" aria-labelledby="chatTitleTxt"></div>
+  <div id="chatMore" hidden></div>
+</div>
 
 <div id="pip" hidden><canvas id="pipCanvas"></canvas><span data-i18n="pipLbl">Đội chăm sóc khách hàng</span></div>
 
