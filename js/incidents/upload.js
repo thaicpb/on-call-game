@@ -3,6 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
+  flow:{src:'user', dst:'file'},
   id:'upload', topic:'files', level:2, host:'cdn-01', sev:'SEV-1', title:'Có lệnh hệ thống chạy từ thư mục uploads',
   brief:'Hệ thống giám sát phát hiện tiến trình web chạy lệnh shell. Log của cdn-01:',
   logAsk:'Bấm vào một dòng log cho thấy dấu hiệu tấn công.',

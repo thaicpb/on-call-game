@@ -1,6 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy file-01: phân trang bằng OFFSET lớn.
 defineIncident({
+  flow:{src:'user', dst:'db'},
   id:'offset', topic:'db', level:2, host:'file-01', sev:'SEV-3', title:'Càng về trang cuối danh sách càng chậm',
   brief:'Trang danh sách file tải nhanh ở các trang đầu nhưng rất chậm ở các trang cuối. Log của file-01:',
   logAsk:'Bấm vào một dòng cho thấy DB đọc nhiều dòng hơn hẳn số dòng trả về.',

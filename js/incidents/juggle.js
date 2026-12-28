@@ -3,6 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Chưa có bộ chấm cho cấp độ Nâng cao.
 defineIncident({
+  flow:{src:'user', dst:'db', stop:[4]},
   id:'juggle', topic:'auth', level:3, host:'auth-02', sev:'SEV-1', title:'Đặt lại mật khẩu không cần token đúng',
   brief:'Mật khẩu của tài khoản admin vừa bị đổi qua API đặt lại mật khẩu, dù không ai nhận được email chứa token. Log của auth-02:',
   logAsk:'Bấm vào dòng log cho thấy request bất thường.',

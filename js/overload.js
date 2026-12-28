@@ -119,7 +119,7 @@ const SIM_TICK_MS = 800;
 let sim = null, simTimer = null;
 
 function simNew(inc){
-  return {inc, t:0, paused:false, over:false, budget:inc.budget, nodes:inc.nodes, lost:0, pending:[], flags:Object.assign({}, inc.initFlags), env:{},
+  return {inc, t:0, paused:false, over:false, budget:inc.budget, nodes:inc.nodes, lost:0, gone:0, pending:[], flags:Object.assign({}, inc.initFlags), env:{},
     hist:[], sumT:0, sumS:0, log:[], used:[], cur:null, pass:false, xp:0};
 }
 // Mô hình tải của một nhịp. Nút thắt là tầng có sức chứa nhỏ nhất; vượt sức chứa thì bị phạt thêm do nghẽn.
@@ -140,7 +140,7 @@ function simCompute(){
   if (f.shed) served *= .95;
   served *= legit/traffic;                                  // chỉ tính phần phục vụ cho người dùng thật
   const through = Math.min(admitted, webCap/webCost);       // phần đi qua được tầng web
-  return {traffic, served, legit,
+  return {traffic, served, legit, admitted, webThrough:through, dbRequests:through*dbCost,
     webCpu:Math.min(100, admitted*webCost/(s.nodes*100)*100*(stuck ? .15 : 1)),
     workers:Math.min(100, admitted*webCost/webCap*100),
     dbCpu:Math.min(100, through*dbCost/dbCap*100),
@@ -181,7 +181,7 @@ function simStep(){
   inc.events.forEach(ev => {
     if (ev.t !== s.t) return;
     Object.assign(s.env, ev.set || {});
-    if (ev.nodes) s.nodes = Math.max(1, s.nodes+ev.nodes);       // sự kiện làm mất (hoặc thêm) máy web
+    if (ev.nodes) { s.nodes = Math.max(1, s.nodes+ev.nodes); s.gone += Math.max(0, -ev.nodes); }       // sự kiện làm mất (hoặc thêm) máy web
     simLog(() => locInc(INCIDENTS[idx]).eventText[ev.key], ev.set || ev.nodes ? 'bad' : '');
   });
   // Rò rỉ bộ nhớ: cứ 3 nhịp lại có một máy web bị hết bộ nhớ và chết
@@ -235,9 +235,10 @@ function renderSim(){
       '<div class="simR"><p class="ask">'+tx('simActions')+'</p><div class="acts">'+SIM_ACTIONS.map(a =>
         '<button type="button" class="act" data-act="simDo" data-id="'+a.id+'"><b>'+esc(tx('act_'+a.id))+'</b><span class="d">'+esc(tx('actd_'+a.id))+'</span><span class="c"></span></button>').join('')+'</div></div></div>';
   }
+  if (sim) h = h.replace('<canvas id="sim-chart"', flowMarkup(false)+'<canvas id="sim-chart"');
   $('modal').innerHTML = h+'</div></div>';
   callDecorate();
-  if (sim) { if (sim.over) drawSimChart(); else updateSim(); }
+  if (sim) { if (sim.over) { drawSimChart(); flowDrawLoad(); } else updateSim(); }
 }
 // Cập nhật số liệu tại chỗ, không dựng lại cửa sổ, để nút đang được focus không bị mất.
 function updateSim(){
@@ -264,7 +265,7 @@ function updateSim(){
     b.disabled = !a.repeat && !a.toggle && (!!s.flags[a.id] || pend.length > 0);
   });
   $('sim-log').innerHTML = s.log.slice(0, 8).map(l => '<div class="'+l.kind+'"><span>'+String(l.t).padStart(2, '0')+'</span>'+esc(l.fn())+'</div>').join('');
-  drawSimChart();
+  drawSimChart(); flowDrawLoad();
 }
 function drawSimChart(){
   const c = $('sim-chart'); if (!c) return;

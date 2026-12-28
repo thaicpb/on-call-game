@@ -3,6 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Chưa có bộ chấm cho cấp độ Nâng cao.
 defineIncident({
+  flow:{src:'user', dst:'net'},
   id:'ssrf', topic:'files', level:3, host:'proxy-01', sev:'SEV-1', title:'Tính năng xem trước link gọi vào mạng nội bộ',
   brief:'Tính năng xem trước link tải nội dung của một URL do người dùng nhập. Firewall ghi nhận proxy-01 gọi tới các địa chỉ nội bộ. Log của proxy-01:',
   logAsk:'Bấm vào một dòng log cho thấy dấu hiệu tấn công.',

@@ -48,6 +48,12 @@ function check(){
       need((x.useful || []).length, 'thiếu useful');
       (x.events || []).forEach(e => need((x.eventText || {})[e.key], 'eventText thiếu câu '+e.key));
     } else {
+      need(x.flow && ['user','cron'].includes(x.flow.src), 'flow.src phải là user hoặc cron');
+      need(x.flow && ['db','file','shell','browser','net','partner','mail','session','cache'].includes(x.flow.dst), 'flow.dst không hợp lệ');
+      if (x.flow) {
+        need((x.flow.stop || []).every(i => Number.isInteger(i) && i >= 0 && i < x.replay.length), 'flow.stop nằm ngoài replay');
+        need(!x.flow.pattern || ['fanout','race'].includes(x.flow.pattern), 'flow.pattern không hợp lệ');
+      }
       const lines = (x.code || '').split('\n').length;
       for (const k of ['logAsk', 'logOk', 'codeAsk', 'codeOk']) need(x[k], 'thiếu '+k);
       need((x.logAnswer || []).length && x.logAnswer.every(i => i >= 0 && i < x.logs.length), 'logAnswer (đếm từ 0) nằm ngoài logs');
@@ -105,6 +111,7 @@ const codeTpl = (id, topic, level) => `'use strict';
 // TODO: một câu mô tả bài.
 defineIncident({
   id:'${id}', topic:'${topic}', level:${level}, host:'web-01', sev:'SEV-2', title:'TODO',
+  flow:{src:'user', dst:'db'},       // stop:[i] nếu từ chối request hợp lệ là hành vi đúng; pattern:'fanout' hoặc 'race' nếu cần
   brief:'TODO',
   logAsk:'TODO',
   logs:[

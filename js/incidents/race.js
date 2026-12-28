@@ -3,6 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Chưa có bộ chấm cho cấp độ Nâng cao.
 defineIncident({
+  flow:{src:'user', dst:'db', stop:[3], pattern:'race'},
   id:'race', topic:'logic', level:3, host:'shop-01', sev:'SEV-2', title:'Mã giảm giá dùng một lần bị dùng hai lần',
   brief:'Kế toán phát hiện một mã nạp credit dùng một lần đã cộng tiền hai lần cho cùng một tài khoản. Log của shop-01:',
   logAsk:'Bấm vào một dòng cho thấy mã đã được xử lý lần thứ hai.',

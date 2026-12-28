@@ -8,6 +8,9 @@ A 3D browser game for learning web security, performance tuning and incident res
 
 You are the engineer on call. When an alert fires, you investigate it, find the cause, apply a fix and watch the result. Resolving an incident earns XP and credits; wrong choices cost system stability.
 
+
+Every exercise includes an animated request-flow diagram. Security and Performance replays follow each check before/after a patch; Overload follows live traffic, node counts, cache, DB and external-service state. You can replay the checks. Dots are illustrative samples, not an exact request count.
+
 ## Settings
 
 Choose one on the opening screen. The incidents are the same in both.
@@ -80,6 +83,8 @@ node tools/exercises.js
 ```
 
 The check reports missing fields, wrong answer indexes, missing translations, leftover `TODO`s and correct patches that stand out by length, and prints how many exercises each topic has per difficulty. The exercise appears in the opening screen on its own. For a new topic, add one line to `js/topics.js`.
+
+Configure the diagram with `flow:{src:'user', dst:'db'}`. `src` is `user` or `cron`; `dst` is `db`, `file`, `shell`, `browser`, `net`, `partner`, `mail`, `session`, or `cache`. Set `stop:[i]` when the `legit` check at row `i` is expected to be rejected. Use `pattern:'fanout'` or `'race'` for concurrent requests. Run `node tools/check-flow.js` to check the flow models and load scenarios.
 
 ## Notes
 

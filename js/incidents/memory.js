@@ -1,6 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy batch-01: nạp cả bảng vào bộ nhớ khi xuất CSV.
 defineIncident({
+  flow:{src:'cron', dst:'file'},
   id:'memory', topic:'worker', level:1, host:'batch-01', sev:'SEV-3', title:'Job xuất CSV chết vì hết bộ nhớ',
   brief:'Job export.php chạy lúc 01:00 để xuất toàn bộ đơn hàng ra CSV. Đêm nay file kết quả rỗng. Log của batch-01:',
   logAsk:'Bấm vào dòng log nêu rõ vì sao job dừng.',

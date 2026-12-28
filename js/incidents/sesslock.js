@@ -1,6 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy web-02: khoá file session làm các request song song phải xếp hàng.
 defineIncident({
+  flow:{src:'user', dst:'session', stop:[2]},
   id:'sesslock', topic:'worker', level:3, host:'web-02', sev:'SEV-3', title:'Dashboard hiện lần lượt từng ô',
   brief:'Dashboard gọi 3 API song song cho 3 ô số liệu, nhưng người dùng thấy các ô hiện lần lượt, mất 6 giây mới đủ. Log của web-02:',
   logAsk:'Bấm vào một dòng cho thấy request phải chờ trước khi được chạy.',

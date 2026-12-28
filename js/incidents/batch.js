@@ -3,6 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
+  flow:{src:'cron', dst:'db'},
   id:'batch', topic:'logic', level:1, host:'batch-01', sev:'SEV-3', title:'Batch import đêm dừng giữa chừng',
   brief:'Job import.php chạy lúc 02:00 chỉ nhập được 1 trên 3 dòng rồi dừng. Log của batch-01:',
   logAsk:'Bấm vào dòng log là nguyên nhân gốc (không phải triệu chứng).',

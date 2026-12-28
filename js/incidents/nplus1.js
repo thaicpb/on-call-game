@@ -1,6 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy web-01: N+1 query ở trang danh sách đơn hàng.
 defineIncident({
+  flow:{src:'user', dst:'db', pattern:'fanout'},
   id:'nplus1', topic:'db', level:1, host:'web-01', sev:'SEV-2', title:'Trang danh sách đơn hàng tải mất 4 giây',
   brief:'Trang /orders.php tải rất chậm và DB luôn ở mức CPU cao. Trace của một request trên web-01:',
   logAsk:'Bấm vào một dòng cho thấy vì sao request này chậm.',

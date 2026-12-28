@@ -20,6 +20,7 @@ function openModal(st){
   $('modal').classList.add('on'); render();
 }
 function closeModal(){
+  flowStop();
   $('modal').classList.remove('on'); openInc = -1; clearTimeout(replayT);
   stopSim(); sim = null;
   if (allDone() && active < 0) setTimeout(showOutro, 900);
@@ -36,6 +37,7 @@ function staticCode(src){
 }
 let replayT;
 function render(){
+  flowStop(); clearTimeout(replayT);
   if (INCIDENTS[openInc].kind === 'sim') return renderSim();
   const inc = locInc(INCIDENTS[openInc]), p = prog[openInc];
   const KIND = tx('kind');
@@ -44,7 +46,7 @@ function render(){
   const fb = p.fb ? '<div class="fb '+(p.fb.ok ? 'ok' : 'no')+'">'+esc(p.fb.text)+'</div>' : '';
   const next = p.ok ? '<div class="row"><button type="button" class="primary" data-act="next">'+tx('next')+'</button></div>' : '';
   if (p.step === 0) {
-    h += '<p class="brief">'+esc(inc.brief)+'</p><p class="ask">'+esc(inc.logAsk)+'</p>'+codeBlock(inc.logs, 'log', p, inc.logAnswer)+fb+next;
+    h += '<p class="brief">'+esc(inc.brief)+'</p>'+flowMarkup(false)+'<p class="ask">'+esc(inc.logAsk)+'</p>'+codeBlock(inc.logs, 'log', p, inc.logAnswer)+fb+next;
   } else if (p.step === 1) {
     h += '<p class="ask">'+esc(inc.codeAsk)+'</p>'+codeBlock(inc.code.split('\n'), 'code', p, inc.codeAnswer)+fb+next;
   } else if (p.step === 2 && S.level === 'hard' && HARD[inc.id]) {
@@ -84,17 +86,13 @@ function render(){
     } else h += '<div class="row"><button type="button" class="primary" data-act="retry">'+tx('retry')+'</button></div>';
     h += '</div>';
   }
+  if (p.step === 3) h = h.replace('<div class="replay">', flowMarkup(true)+'<div class="replay">');
   $('modal').innerHTML = h+'</div></div>';
   callDecorate();
   if (p.step === 3) {
-    const rows = $('modal').querySelectorAll('.rq'), res = $('modal').querySelector('.result');
-    const gap = REDUCED ? 0 : 650;
-    let i = 0;
-    (function show(){
-      if (i < rows.length) { rows[i++].classList.add('on'); replayT = setTimeout(show, gap); }
-      else { res.classList.add('on'); res.scrollIntoView({block:'nearest'}); }
-    })();
+    flowBeginCode(inc, false);
   } else {
+    if (p.step === 0) flowBeginCode(inc, true);
     const f = $('modal').querySelector('[data-act="next"]'); if (f) f.focus();
   }
 }
@@ -108,6 +106,7 @@ $('modal').addEventListener('click', e => {
   if (INCIDENTS[openInc] && INCIDENTS[openInc].kind === 'sim') return simClick(b);
   const inc = locInc(INCIDENTS[openInc]), p = prog[openInc], i = +b.dataset.i, act = b.dataset.act;
   if (act === 'close') return closeModal();
+  if (act === 'flowAgain') return flowPlayCode();
   const ta = $('modal').querySelector('textarea.editor');
   if (ta) p.code = ta.value;
   if (act === 'hint') p.hints++;

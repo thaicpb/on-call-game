@@ -8,6 +8,9 @@ Game 3D chạy trên trình duyệt để vừa chơi vừa học bảo mật we
 
 Bạn là kỹ sư trực sự cố. Khi có báo động, bạn điều tra, tìm nguyên nhân, áp dụng cách sửa rồi theo dõi kết quả. Xử lý xong nhận XP và credit; lựa chọn sai làm giảm độ ổn định của hệ thống.
 
+
+Mỗi bài có sơ đồ request chuyển động. Ở Bảo mật và Hiệu năng, sơ đồ đi theo từng lượt kiểm tra trước/sau bản vá; ở Quá tải, nó cập nhật theo traffic, số máy, cache, DB và dịch vụ ngoài. Có nút phát lại luồng kiểm tra. Các chấm là mẫu minh hoạ, không phải số request thực.
+
 ## Bối cảnh
 
 Chọn ở màn mở đầu. Nội dung sự cố giống nhau ở cả hai.
@@ -78,6 +81,8 @@ node tools/exercises.js
 ```
 
 Lệnh kiểm tra báo trường còn thiếu, chỉ số đáp án sai, thiếu bản dịch, chỗ `TODO` còn sót và bản vá đúng bị lộ vì dài hơn hẳn, đồng thời in số bài của từng chủ đề theo độ khó. Bài mới tự hiện ở màn mở đầu. Muốn có chủ đề mới thì thêm một dòng vào `js/topics.js`.
+
+Cấu hình sơ đồ trong bài bằng `flow:{src:'user', dst:'db'}`. `src` là `user` hoặc `cron`; `dst` là `db`, `file`, `shell`, `browser`, `net`, `partner`, `mail`, `session`, `cache`. Dùng `stop:[i]` khi request mang nhãn `legit` ở dòng `i` cần bị từ chối; `pattern:'fanout'` hoặc `'race'` cho luồng nhiều request. Chạy `node tools/check-flow.js` để kiểm tra mô hình luồng và các kịch bản quá tải.
 
 ## Lưu ý
 
