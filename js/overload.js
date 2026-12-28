@@ -1,7 +1,14 @@
 'use strict';
+/* Các trường của một kịch bản (kind:'sim'), khai báo trong js/incidents/<id>.js:
+   - nodes, dbCap, budget, ticks, target: cấu hình ban đầu và mục tiêu (% request phục vụ được).
+   - traffic(t): số request/giây tới ở nhịp t.
+   - events: mốc thời gian. key trỏ tới câu trong eventText; set bật trạng thái sự cố mà bộ mô phỏng hiểu
+     (deployBad, extSlow, slowQuery, cacheDown, leak, botRps); nodes cộng trừ số máy web.
+   - initFlags: các hành động đã bật sẵn từ đầu, ví dụ {cache:true}.
+   - useful: các hành động đúng hướng, dùng để nhận xét ở màn kết quả. */
 /* ============================================================
    CHẾ ĐỘ QUÁ TẢI: mô phỏng tải theo thời gian thực.
-   Mỗi kịch bản (js/scenarios.js) là một sự cố có kind:'sim'. Người chơi
+   Mỗi kịch bản là một sự cố có kind:'sim'. Người chơi
    xem bảng giám sát và chọn hành động; điểm là tỉ lệ request phục vụ được.
    Đây là mô hình đơn giản hoá, không đo hệ thống thật.
    ============================================================ */
@@ -204,7 +211,7 @@ function stopSim(){ clearInterval(simTimer); simTimer = null; }
 const SIM_TILES = ['mTraffic', 'mServed', 'mNodes', 'mWebCpu', 'mWorkers', 'mDbCpu', 'mErr', 'mP95'];
 function renderSim(){
   const inc = locInc(INCIDENTS[openInc]);
-  let h = '<div class="win wide"><header><span class="sev">'+inc.sev+'</span><h2 id="mTitle">'+esc(inc.title)+'</h2><button type="button" class="x" data-act="close" aria-label="'+tx('close')+'">✕</button></header><div class="body">';
+  let h = '<div class="win wide"><header><span class="sev">'+inc.sev+'</span><h2 id="mTitle">'+esc(inc.title)+'<small>'+incMeta(inc)+'</small></h2><button type="button" class="x" data-act="close" aria-label="'+tx('close')+'">✕</button></header><div class="body">';
   if (!sim) {
     h += '<p class="brief">'+esc(inc.brief)+'</p><p class="note">'+tx('simHow', inc.ticks, inc.target, inc.budget)+'</p>'+
       '<div class="row"><button type="button" class="primary" data-act="simStart">'+tx('simStart')+'</button></div>';
@@ -217,7 +224,7 @@ function renderSim(){
       '<div class="fb tip">'+esc(sim.pass ? inc.verdict : inc.hint)+'</div>';
     if (sim.pass) {
       h += '<div class="lesson"><h3>'+esc(inc.lesson.title)+'</h3><ul>'+inc.lesson.points.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
-        '<div class="row"><span class="reward">'+tx('reward', sim.xp)+'</span><button type="button" class="primary" data-act="simFinish">'+tx('finish')+'</button><button type="button" class="ghost" data-act="simRetry">'+tx('simRetry')+'</button></div>';
+        '<div class="row"><span class="reward">'+rewardText(sim.xp)+'</span><button type="button" class="primary" data-act="simFinish">'+tx('finish')+'</button><button type="button" class="ghost" data-act="simRetry">'+tx('simRetry')+'</button></div>';
     } else h += '<div class="row"><button type="button" class="primary" data-act="simRetry">'+tx('simRetry')+'</button></div>';
   } else {
     h += '<div class="simbar"><span id="sim-time"></span><span id="sim-avail"></span><span id="sim-budget"></span><button type="button" class="ghost" data-act="simPause" id="sim-pause"></button></div>'+

@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Chưa có bộ chấm cho cấp độ Nâng cao.
 defineIncident({
-  id:'cmdi', host:'tools-01', sev:'SEV-1', title:'Trang chẩn đoán mạng chạy lệnh lạ',
+  id:'cmdi', topic:'inject', level:2, host:'tools-01', sev:'SEV-1', title:'Trang chẩn đoán mạng chạy lệnh lạ',
   brief:'Trang nội bộ /admin/ping.php dùng để kiểm tra kết nối tới một máy. Hệ thống giám sát thấy nó chạy cả những lệnh không phải ping. Log của tools-01:',
   logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
   logs:[

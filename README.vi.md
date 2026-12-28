@@ -17,6 +17,8 @@ Chọn ở màn mở đầu. Nội dung sự cố giống nhau ở cả hai.
 
 ## Chế độ chơi
 
+Mỗi chế độ chia thành các chủ đề, trong mỗi chủ đề các bài xếp từ dễ đến khó. Ở màn mở đầu bạn chọn thẳng một bài, lọc theo độ khó, hoặc để game đưa tới bài tiếp theo.
+
 - **Bảo mật** (13 sự cố): đọc log, chỉ ra dòng code PHP có lỗ hổng, chọn bản vá, rồi xem traffic phát lại để biết tấn công có bị chặn và request hợp lệ có còn chạy. Gồm SQL injection, XSS, IDOR, CSRF, path traversal, upload file độc hại, command injection, SSRF, mass assignment, race condition, type juggling và vài bug đặc thù của PHP 7.4.
 - **Hiệu năng** (8 sự cố): vẫn bốn bước đó, với bằng chứng là slow query log và trace, kết quả là số đo trước và sau. Gồm N+1 query, thiếu index, hết bộ nhớ, khoá session, gọi dịch vụ ngoài không có timeout, việc nặng chạy trong request, cache stampede và phân trang bằng OFFSET lớn.
 - **Quá tải** (8 kịch bản): mô phỏng tải theo thời gian thực. Bạn theo dõi bảng giám sát (traffic, CPU, worker bận, tỉ lệ lỗi) và chọn hành động như thêm máy web, bật cache, rate limit, circuit breaker, rollback bản deploy hoặc kill query chậm. Mỗi hành động có chi phí và độ trễ. Hệ thống ổn định lúc kết thúc là qua; tỉ lệ request phục vụ được quyết định mức XP.
@@ -60,6 +62,22 @@ Mở http://127.0.0.1:8765/ trong trình duyệt. Cần có mạng để tải T
 - Di chuyển bằng `W` `A` `S` `D`, phím mũi tên, hoặc bấm vào sàn.
 - Nhấn `E` khi đứng cạnh máy đang báo động (phòng server) hoặc bàn của bạn (văn phòng) để bắt đầu xử lý. Ở văn phòng, nút "Vào họp sự cố" đưa nhân vật về bàn.
 - `Esc` đóng cửa sổ sự cố.
+
+## Thêm bài tập
+
+Mỗi bài là một file trong `js/incidents/`. Danh sách chủ đề nằm ở `js/topics.js`; độ khó là 1 (dễ), 2 (vừa) hoặc 3 (khó). Cần có Node.js.
+
+```bash
+node tools/exercises.js new logleak auth 2
+```
+
+Lệnh này tạo `js/incidents/logleak.js` từ mẫu và nối vào `index.html`. Điền hết các chỗ `TODO` (bản gốc tiếng Việt, rồi tiếng Anh và tiếng Nhật), sau đó kiểm tra:
+
+```bash
+node tools/exercises.js
+```
+
+Lệnh kiểm tra báo trường còn thiếu, chỉ số đáp án sai, thiếu bản dịch và chỗ `TODO` còn sót, đồng thời in số bài của từng chủ đề theo độ khó. Bài mới tự hiện ở màn mở đầu. Muốn có chủ đề mới thì thêm một dòng vào `js/topics.js`.
 
 ## Lưu ý
 

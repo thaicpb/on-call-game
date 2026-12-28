@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
-  id:'xss', host:'web-02', sev:'SEV-2', title:'Người dùng bị đăng xuất hàng loạt',
+  id:'xss', topic:'inject', level:1, host:'web-02', sev:'SEV-2', title:'Người dùng bị đăng xuất hàng loạt',
   brief:'Nhiều người dùng báo mất phiên đăng nhập sau khi mở trang bài viết có bình luận. Log của web-02:',
   logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
   logs:[

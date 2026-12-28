@@ -7,23 +7,19 @@ function syncStations(){
   stations.forEach(s => setState(s, 'idle')); active = -1;
   modeList().filter(x => S.solved.includes(x.id)).forEach(x => setState(stationOf(x), 'fixed'));
 }
-function updateIntro(){
-  document.querySelectorAll('[data-mode]').forEach(b => { b.querySelector('.prog').textContent = modeDone(b.dataset.mode).join('/'); });
-}
 function showIntro(){
   pressureStop(false);
-  updateIntro(); $('outro').classList.remove('on'); $('intro').classList.add('on');
+  $('outro').classList.remove('on'); $('intro').classList.add('on');
+  menuMode = S.mode; renderMenu(); $('intro').scrollTop = 0;
 }
-function startMode(m, delay){
+// inc: bài được chọn đích danh; bỏ trống thì chơi bài kế tiếp theo nextInc().
+function startMode(m, delay, inc){
+  S.next = inc ? inc.id : null;
   S.mode = MODES.includes(m) ? m : 'sec'; S.started = true;
   $('intro').classList.remove('on'); $('outro').classList.remove('on');
   syncStations(); hud();
-  if (allDone()) showOutro(); else setTimeout(raise, delay || 1400);
+  if (allDone() && !S.next) showOutro(); else setTimeout(raise, delay || 1400);
 }
-$('intro').addEventListener('click', e => {
-  const b = e.target.closest('[data-mode]');
-  if (b) startMode(b.dataset.mode);
-});
 $('gmodeBtn').onclick = () => { if (!busy()) showIntro(); };
 $('modesBtn').onclick = showIntro;
 $('modeBtn').onclick = () => {
@@ -36,7 +32,7 @@ function setLang(l){
   if (!LANGS.includes(l)) return;
   LANG = S.lang = l;
   try { localStorage.setItem('oncall-lang', l); } catch (e) {}
-  applyI18n(); hud();
+  applyI18n(); hud(); renderMenu();
   if (modalOpen()) render();
   if ($('outro').classList.contains('on')) showOutro();
 }
@@ -46,14 +42,15 @@ document.addEventListener('click', e => {
 });
 $('langBtn').onclick = () => setLang(LANGS[(LANGS.indexOf(LANG)+1) % LANGS.length]);
 // Chơi lại chế độ hiện tại: xoá tiến độ của riêng chế độ này, giữ XP và credit.
-$('againBtn').onclick = () => {
+function restartMode(){
   const ids = modeList().map(x => x.id);
   S.solved = S.solved.filter(id => !ids.includes(id));
   INCIDENTS.forEach((x, i) => { if (x.mode === S.mode) delete prog[i]; });
-  S.stab = 100;
+  S.stab = 100; S.topic = null;
   player.position.set(0, 0, 5);
   startMode(S.mode);
-};
+}
+$('againBtn').onclick = restartMode;
 function start(d){
   if (!HARD_ENABLED) $('modeBtn').style.display = 'none';
   LANG = S.lang = detectLang(d && d.lang);
@@ -68,9 +65,10 @@ function start(d){
     S.level = HARD_ENABLED && d.level === 'hard' ? 'hard' : 'easy';
     S.solved = (d.solved || []).filter(id => INCIDENTS.some(x => x.id === id));
     S.xp = d.xp|0; S.coin = d.coin|0; S.stab = d.stab == null ? 100 : d.stab|0;
-    startMode(d.mode, 800);
+    S.topic = d.topic || null; S.diff = LEVELS.includes(d.diff) ? d.diff : 0;
+    startMode(d.mode, 800, INCIDENTS.find(x => x.id === d.next));
   }
-  updateIntro(); hud();
+  menuMode = S.mode; renderMenu(); hud();
   requestAnimationFrame(tick);
 }
 const hot = window.claude && window.claude.hot;

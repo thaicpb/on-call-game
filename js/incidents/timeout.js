@@ -1,7 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy api-01: gọi dịch vụ ngoài không có timeout làm cạn worker.
 defineIncident({
-  id:'timeout', mode:'perf', host:'api-01', sev:'SEV-1', title:'Toàn bộ API treo khi đối tác vận chuyển chậm',
+  id:'timeout', topic:'worker', level:2, host:'api-01', sev:'SEV-1', title:'Toàn bộ API treo khi đối tác vận chuyển chậm',
   brief:'Mọi API trên api-01 đều trả 504, kể cả những API không liên quan tới vận chuyển. Log của api-01:',
   logAsk:'Bấm vào một dòng cho thấy nguyên nhân gốc.',
   logs:[

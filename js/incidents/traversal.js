@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
-  id:'traversal', host:'file-01', sev:'SEV-1', title:'File cấu hình bị tải ra ngoài',
+  id:'traversal', topic:'files', level:1, host:'file-01', sev:'SEV-1', title:'File cấu hình bị tải ra ngoài',
   brief:'Hệ thống giám sát báo có request tải file nằm ngoài thư mục uploads. Log của file-01:',
   logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
   logs:[

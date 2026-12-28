@@ -136,11 +136,13 @@ function drawScreen(){
   g.textAlign = 'right'; g.fillStyle = S.stab < 70 ? '#ff5d5d' : '#56d68b'; g.fillText(tx('wallStab', S.stab), 988, 44);
   g.strokeStyle = '#2a4257'; g.lineWidth = 2; g.beginPath(); g.moveTo(36, 78); g.lineTo(988, 78); g.stroke();
   // Ít mục thì chia ít cột và dùng chữ to hơn cho dễ đọc
-  const list = modeList(), cols = list.length <= 4 ? 2 : list.length <= 8 ? 4 : 5;
+  let list = modeList();
+  if (list.length > 15) list = list.filter(x => x.topic === (S.topic || list[0].topic));   // màn hình chỉ đủ chỗ cho 15 mục
+  const cols = list.length <= 4 ? 2 : list.length <= 8 ? 4 : 5;
   const colW = 964/cols, rowH = cols === 2 ? 104 : cols === 4 ? 100 : 68, f1 = cols === 2 ? 40 : cols === 4 ? 30 : 25, f2 = cols === 2 ? 28 : cols === 4 ? 22 : 18;
   list.forEach((inc, i) => {
     const x = 30+(i%cols)*colW, y = (cols === 5 ? 104 : 118)+Math.floor(i/cols)*rowH;
-    const st = S.solved.includes(inc.id) ? [tx('wallFixed'), '#56d68b'] : INCIDENTS.indexOf(inc) === active ? [tx('wallAlert'), '#ff5d5d'] : ['OK', '#5cd6e0'];
+    const st = INCIDENTS.indexOf(inc) === active ? [tx('wallAlert'), '#ff5d5d'] : S.solved.includes(inc.id) ? [tx('wallFixed'), '#56d68b'] : ['OK', '#5cd6e0'];
     g.fillStyle = st[1]; g.beginPath(); g.arc(x+9, y, 8, 0, 7); g.fill();
     g.textAlign = 'left'; g.fillStyle = '#e6eef5'; g.font = '600 '+f1+'px ui-monospace,Menlo,Consolas,monospace'; g.fillText(inc.label || inc.host, x+26, y+2);
     g.fillStyle = st[1]; g.font = '600 '+f2+'px ui-monospace,Menlo,Consolas,monospace'; g.fillText(st[0], x+26, y+f1+4);

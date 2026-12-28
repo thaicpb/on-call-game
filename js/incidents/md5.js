@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
-  id:'md5', host:'auth-01', sev:'SEV-1', title:'Nhiều tài khoản bị đăng nhập trái phép',
+  id:'md5', topic:'auth', level:2, host:'auth-01', sev:'SEV-1', title:'Nhiều tài khoản bị đăng nhập trái phép',
   brief:'Bản sao bảng users đã lộ ra ngoài từ một sự cố trước. Giờ nhiều tài khoản bị đăng nhập từ cùng một địa chỉ. Log của auth-01:',
   logAsk:'Bấm vào một dòng log bất thường.',
   logs:[

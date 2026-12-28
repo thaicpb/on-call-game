@@ -16,7 +16,7 @@ function openModal(st){
 function closeModal(){
   $('modal').classList.remove('on'); openInc = -1; clearTimeout(replayT);
   stopSim(); sim = null;
-  if (allDone()) setTimeout(showOutro, 900);
+  if (allDone() && active < 0) setTimeout(showOutro, 900);
 }
 function codeBlock(lines, act, p, answers){
   return '<div class="code">'+lines.map((l, i) => {
@@ -33,7 +33,7 @@ function render(){
   if (INCIDENTS[openInc].kind === 'sim') return renderSim();
   const inc = locInc(INCIDENTS[openInc]), p = prog[openInc];
   const KIND = tx('kind');
-  let h = '<div class="win"><header><span class="sev">'+inc.sev+'</span><h2 id="mTitle">'+esc(inc.title)+'<small>'+inc.host+'</small></h2><button type="button" class="x" data-act="close" aria-label="'+tx('close')+'">✕</button></header>';
+  let h = '<div class="win"><header><span class="sev">'+inc.sev+'</span><h2 id="mTitle">'+esc(inc.title)+'<small>'+incMeta(inc)+'</small></h2><button type="button" class="x" data-act="close" aria-label="'+tx('close')+'">✕</button></header>';
   h += '<div class="steps">'+tx('steps').map((s, i) => '<span class="'+(i < p.step ? 'done' : i === p.step ? 'cur' : '')+'">'+s+'</span>').join('')+'</div><div class="body">';
   const fb = p.fb ? '<div class="fb '+(p.fb.ok ? 'ok' : 'no')+'">'+esc(p.fb.text)+'</div>' : '';
   const next = p.ok ? '<div class="row"><button type="button" class="primary" data-act="next">'+tx('next')+'</button></div>' : '';
@@ -64,7 +64,7 @@ function render(){
     if (r.pass) {
       h += '<div class="fb ok">'+tx('passAll')+'</div>'+r.notes.map(x => '<div class="fb tip">'+tx('noteLbl')+esc(x)+'</div>').join('')+
         '<div class="lesson"><h3>'+esc(inc.lesson.title)+'</h3><ul>'+inc.lesson.points.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
-        '<div class="row"><span class="reward">'+tx('reward', rewardXp(p))+'</span><button type="button" class="primary" data-act="finish">'+tx('finish')+'</button></div>';
+        '<div class="row"><span class="reward">'+rewardText(rewardXp(p))+'</span><button type="button" class="primary" data-act="finish">'+tx('finish')+'</button></div>';
     } else h += '<div class="fb no"><ul>'+r.why.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div><div class="row"><button type="button" class="primary" data-act="retryHard">'+tx('retryHard')+'</button></div>';
     h += '</div>';
   } else {
@@ -74,7 +74,7 @@ function render(){
     h += '<div class="result"><div class="fb '+(good ? 'ok' : 'no')+'">'+esc(pt.verdict)+'</div>';
     if (good) {
       h += '<div class="lesson"><h3>'+esc(inc.lesson.title)+'</h3><ul>'+inc.lesson.points.map(x => '<li>'+esc(x)+'</li>').join('')+'</ul></div>'+
-        '<div class="row"><span class="reward">'+tx('reward', rewardXp(p))+'</span><button type="button" class="primary" data-act="finish">'+tx('finish')+'</button></div>';
+        '<div class="row"><span class="reward">'+rewardText(rewardXp(p))+'</span><button type="button" class="primary" data-act="finish">'+tx('finish')+'</button></div>';
     } else h += '<div class="row"><button type="button" class="primary" data-act="retry">'+tx('retry')+'</button></div>';
     h += '</div>';
   }
@@ -92,6 +92,9 @@ function render(){
     const f = $('modal').querySelector('[data-act="next"]'); if (f) f.focus();
   }
 }
+const incMeta = inc => esc([inc.host, topicName(topicOf(inc)), tx('levels')[inc.level]].join(' · '));
+// Bài đã nhận thưởng thì làm lại chỉ để luyện.
+const rewardText = xp => S.solved.includes(INCIDENTS[openInc].id) ? tx('replayed') : tx('reward', xp);
 const rewardXp = p => p.usedSol ? 40 : Math.max(40, (p.res ? 200 : 100)-p.wrong*15-p.hints*10);
 
 $('modal').addEventListener('click', e => {
@@ -145,17 +148,19 @@ function solve(i, xp){
   const inc = INCIDENTS[i], st = stationOf(inc);
   if (!S.solved.includes(inc.id)) {
     S.solved.push(inc.id); S.xp += xp != null ? xp : rewardXp(prog[i]); S.coin += 50;
-    setState(st, 'fixed');
     burst(new T.Vector3(st.group.position.x, st.top-.6, st.group.position.z+.6), 0x56d68b);
     burst(player.position.clone().setY(2), 0xf2a541);
-    toast(tx('fixedToast', inc.host), tx('fixedSub', locInc(inc).lesson.title), true);
   }
+  setState(st, 'fixed');
+  toast(tx('fixedToast', inc.host), tx('fixedSub', locInc(inc).lesson.title), true);
   active = -1; pressureStop(true); hud(); closeModal();
   if (!allDone()) setTimeout(raise, 2600);
 }
 function raise(){
-  const i = INCIDENTS.findIndex(x => x.mode === S.mode && !S.solved.includes(x.id));
-  if (i < 0 || active >= 0 || !S.started || $('intro').classList.contains('on')) return;
+  if (active >= 0 || !S.started || $('intro').classList.contains('on')) return;
+  const i = nextInc();
+  if (i < 0) return;
+  S.next = null; S.topic = INCIDENTS[i].topic;
   active = i; setState(stationOf(INCIDENTS[i]), 'alert'); pressureStart(INCIDENTS[i]); hud();
   toast(tx('alertToast', INCIDENTS[i].sev, INCIDENTS[i].host), locInc(INCIDENTS[i]).title);
 }

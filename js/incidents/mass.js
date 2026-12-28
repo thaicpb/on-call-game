@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Chưa có bộ chấm cho cấp độ Nâng cao.
 defineIncident({
-  id:'mass', host:'api-02', sev:'SEV-1', title:'Tài khoản thường tự nâng quyền admin',
+  id:'mass', topic:'auth', level:2, host:'api-02', sev:'SEV-1', title:'Tài khoản thường tự nâng quyền admin',
   brief:'Một tài khoản thường vừa truy cập được trang quản trị. Log của api-02:',
   logAsk:'Bấm vào dòng log cho thấy request bất thường.',
   logs:[

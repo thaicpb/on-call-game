@@ -1,7 +1,10 @@
 'use strict';
-/* Khung đăng ký sự cố. Mỗi file trong js/incidents/ gọi defineIncident() một lần.
-   Thứ tự sự cố trong game là thứ tự các thẻ <script> trong index.html. */
-const INCIDENTS = [];   // mọi sự cố của mọi chế độ; mỗi sự cố có mode: 'sec' (bảo mật) hoặc 'perf' (hiệu năng)
+/* Khung đăng ký bài tập. Mỗi file trong js/incidents/ gọi defineIncident() một lần.
+   Thứ tự bài: theo chủ đề (js/topics.js), trong mỗi chủ đề từ dễ đến khó.
+   Tạo và kiểm tra bài bằng: node tools/exercises.js */
+const INCIDENTS = [];   // mọi bài của mọi chế độ; mỗi bài có topic, level và mode (mode lấy từ chủ đề)
+const TOPICS = [];      // {id, mode, name:{vi,en,ja}}
+const LEVELS = [1, 2, 3];   // dễ, vừa, khó
 const MODES = ['sec', 'perf', 'load'];   // load: chế độ Quá tải, sự cố có kind:'sim'
 const HARD = {};        // bộ chấm cấp độ Nâng cao, theo id sự cố
 
@@ -36,8 +39,17 @@ function locInc(inc){
   return locCache[key] = m;
 }
 
+function defineTopic(topic){ TOPICS.push(topic); }
+const topicOf = inc => TOPICS.find(x => x.id === inc.topic);
+const topicName = tp => tp.name[LANG] || tp.name.vi;
+
 function defineIncident(incident, hard){
-  incident.mode = incident.mode || 'sec';
+  incident.mode = topicOf(incident).mode;
   INCIDENTS.push(incident);
   if (hard) HARD[incident.id] = hard;
+}
+// Gọi một lần sau khi mọi file bài tập đã nạp. Sau đó chỉ số trong INCIDENTS không đổi nữa.
+function sortIncidents(){
+  const at = inc => TOPICS.indexOf(topicOf(inc));
+  INCIDENTS.sort((a, b) => at(a)-at(b) || a.level-b.level);
 }

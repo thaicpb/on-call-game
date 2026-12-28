@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
-  id:'idor', host:'api-01', sev:'SEV-1', title:'Hoá đơn của khách bị người khác tải về',
+  id:'idor', topic:'auth', level:1, host:'api-01', sev:'SEV-1', title:'Hoá đơn của khách bị người khác tải về',
   brief:'Một khách hàng báo hoá đơn của họ xuất hiện trên diễn đàn. Log của api-01:',
   logAsk:'Bấm vào một dòng log cho thấy hành vi bất thường.',
   logs:[

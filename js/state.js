@@ -4,7 +4,8 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ============================================================
    2. TRẠNG THÁI GAME
    ============================================================ */
-const S = {started:false, lang:'vi', mode:'sec', theme:'server', level:'easy', pressure:false, sound:true, show:{chat:true, meet:true, cs:true}, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
+sortIncidents();
+const S = {started:false, lang:'vi', mode:'sec', topic:null, diff:0, next:null, theme:'server', level:'easy', pressure:false, sound:true, show:{chat:true, meet:true, cs:true}, solved:[], xp:0, coin:0, stab:100};   // lưu qua claude.hot
 const prog = {};            // tiến độ từng sự cố trong phiên: {step, ok, fb, pick, patch, wrong}
 let active = -1;            // chỉ số sự cố đang báo động
 let openInc = -1;           // sự cố đang mở trong cửa sổ
@@ -12,6 +13,13 @@ const $ = id => document.getElementById(id);
 // Sự cố của chế độ đang chơi. Một máy có thể có một sự cố cho mỗi chế độ.
 const modeList = m => INCIDENTS.filter(x => x.mode === (m || S.mode));
 const modeDone = m => { const l = modeList(m); return [l.filter(x => S.solved.includes(x.id)).length, l.length]; };
+// Bài tiếp theo: bài được chọn đích danh, rồi tới bài chưa xong theo độ khó đang lọc, cùng chủ đề, từ dễ đến khó.
+function nextInc(){
+  if (S.next) return INCIDENTS.findIndex(x => x.id === S.next);
+  const score = x => (S.diff && x.level !== S.diff ? 100 : 0)+(x.topic !== S.topic ? 10 : 0)+x.level;
+  const l = modeList().filter(x => !S.solved.includes(x.id)).sort((a, b) => score(a)-score(b));
+  return l.length ? INCIDENTS.indexOf(l[0]) : -1;
+}
 const allDone = () => { const d = modeDone(); return d[0] === d[1]; };
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const hl = s => esc(s).replace(/('[^'\n]*'|"[^"\n]*")|(\$[A-Za-z_]\w*)|\b(foreach|endforeach|as|if|exit|continue|echo|null|false|true|try|catch|die)\b/g,

@@ -1,7 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy web-03: việc nặng chạy đồng bộ trong request đặt hàng.
 defineIncident({
-  id:'syncjob', mode:'perf', host:'web-03', sev:'SEV-2', title:'Bấm Đặt hàng phải chờ 8 giây',
+  id:'syncjob', topic:'async', level:2, host:'web-03', sev:'SEV-2', title:'Bấm Đặt hàng phải chờ 8 giây',
   brief:'Khách phàn nàn sau khi bấm Đặt hàng phải chờ rất lâu, nhiều người bấm lại và tạo đơn trùng. Trace của một request trên web-03:',
   logAsk:'Bấm vào một bước chiếm phần lớn thời gian của request.',
   logs:[

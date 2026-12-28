@@ -17,6 +17,8 @@ Choose one on the opening screen. The incidents are the same in both.
 
 ## Modes
 
+Each mode is split into topics, and the exercises in a topic run from easy to hard. On the opening screen you can pick any exercise, filter by difficulty, or let the game continue with the next one.
+
 - **Security** (13 incidents): read the log, point out the vulnerable line of PHP, choose a patch, then watch replayed traffic to see whether attacks are blocked and legitimate requests still work. Covers SQL injection, XSS, IDOR, CSRF, path traversal, malicious file upload, command injection, SSRF, mass assignment, race condition, type juggling, and a few bugs specific to PHP 7.4.
 - **Performance** (8 incidents): the same four steps, with slow query logs and traces as evidence and before-and-after measurements as the result. Covers N+1 queries, missing index, running out of memory, session locking, external calls without a timeout, heavy work inside the request, cache stampede, and deep OFFSET pagination.
 - **Overload** (8 scenarios): a real-time load simulation. You watch a monitoring dashboard (traffic, CPU, busy workers, error rate) and choose among actions such as adding web nodes, enabling a cache, rate limiting, a circuit breaker, rolling back a deploy, or killing a slow query. Each action has a cost and a delay. You pass when the system is stable at the end; the share of requests served decides how much XP you earn.
@@ -62,6 +64,22 @@ Open http://127.0.0.1:8765/ in a browser. A network connection is needed to load
 - Move with `W` `A` `S` `D`, the arrow keys, or by clicking the floor.
 - Press `E` next to the alerting machine (server room) or your desk (office) to start working on the incident. In the office, the "Join the incident call" button walks you to your desk.
 - `Esc` closes the incident window.
+
+## Adding an exercise
+
+Each exercise is one file in `js/incidents/`. Topics are listed in `js/topics.js`; difficulty is 1 (easy), 2 (medium) or 3 (hard). You need Node.js.
+
+```bash
+node tools/exercises.js new logleak auth 2
+```
+
+This creates `js/incidents/logleak.js` from a template and links it in `index.html`. Fill in every `TODO` (Vietnamese original, then English and Japanese), then check it:
+
+```bash
+node tools/exercises.js
+```
+
+The check reports missing fields, wrong answer indexes, missing translations and leftover `TODO`s, and prints how many exercises each topic has per difficulty. The exercise appears in the opening screen on its own. For a new topic, add one line to `js/topics.js`.
 
 ## Notes
 

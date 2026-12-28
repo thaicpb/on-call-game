@@ -1,7 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy shop-01: query lọc theo cột không có index.
 defineIncident({
-  id:'noindex', mode:'perf', host:'shop-01', sev:'SEV-1', title:'Tra cứu đơn theo email làm DB quá tải',
+  id:'noindex', topic:'db', level:1, host:'shop-01', sev:'SEV-1', title:'Tra cứu đơn theo email làm DB quá tải',
   brief:'Trang tra cứu đơn hàng theo email chạy rất chậm và kéo CPU của DB lên gần 100%. Slow query log của shop-01:',
   logAsk:'Bấm vào một dòng cho thấy DB phải quét toàn bảng.',
   logs:[

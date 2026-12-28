@@ -1,7 +1,7 @@
 'use strict';
 // Chế độ Hiệu năng. Sự cố trên máy api-02: cache hết hạn làm hàng trăm request cùng tính lại.
 defineIncident({
-  id:'stampede', mode:'perf', host:'api-02', sev:'SEV-2', title:'DB quá tải đúng mỗi 5 phút một lần',
+  id:'stampede', topic:'async', level:3, host:'api-02', sev:'SEV-2', title:'DB quá tải đúng mỗi 5 phút một lần',
   brief:'Cứ 5 phút CPU của DB lại vọt lên 100% trong vài giây rồi trở lại bình thường. Log của api-02:',
   logAsk:'Bấm vào một dòng cho thấy nhiều request cùng làm lại một việc nặng.',
   logs:[

@@ -33,33 +33,29 @@
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div>
 
 <div class="overlay on" id="intro">
-  <div class="card">
-    <div class="langs" role="group" aria-label="Language">
-      <button type="button" data-lang="vi" lang="vi">Tiếng Việt</button>
-      <button type="button" data-lang="ja" lang="ja">日本語</button>
-      <button type="button" data-lang="en" lang="en">English</button>
-    </div>
-    <h1 data-i18n-html="introTitle">ON-CALL <em>trực sự cố</em></h1>
-    <p data-i18n="introP1">02:00 sáng. Bạn là kỹ sư trực duy nhất trong phòng server. Khi một máy nháy đỏ, hãy tới kiểm tra và xử lý trước khi sự cố lan rộng.</p>
-    <ol>
-      <li data-i18n-html="step1"><b>Điều tra</b>: đọc log, chỉ ra dòng bất thường.</li>
-      <li data-i18n-html="step2"><b>Tìm lỗi</b>: chỉ ra dòng code PHP gây ra sự cố.</li>
-      <li data-i18n-html="step3"><b>Vá</b>: chọn bản vá. Có bản trông ổn nhưng vá hụt hoặc gây tác dụng phụ.</li>
-      <li data-i18n-html="step4"><b>Theo dõi</b>: xem traffic phát lại. Vấn đề phải hết và chức năng phải vẫn chạy đúng.</li>
-    </ol>
-    <p data-i18n="introP2">Trả lời sai làm giảm độ ổn định hệ thống. Xử lý xong nhận XP và credit.</p>
-    <div class="opts">
-      <button class="opt wide" id="themeBtn" type="button" aria-pressed="false"><b data-i18n="themeLbl">Bối cảnh</b><span data-i18n="themeDesc">Phòng server ban đêm, hoặc văn phòng ban ngày nơi cả nhóm họp trực tuyến để xử lý sự cố.</span><span class="c" id="themeTxt">Phòng server</span></button>
-      <button class="opt" id="pressBtn" type="button" aria-pressed="false"><b data-i18n="prTitle">Áp lực thời gian</b><span data-i18n="prDesc">Mỗi sự cố có giới hạn thời gian. Khách hàng phàn nàn dồn dập, còi báo động to dần. Hết giờ là hệ thống sập.</span><span class="c" id="pressTxt">Đang tắt</span></button>
-      <button class="opt" id="sndBtn" type="button" aria-pressed="true"><b data-i18n="sndLbl">Âm thanh</b><span class="c" id="sndTxt">Đang bật</span></button>
-    </div>
-    <div class="views"><b data-i18n="viewLbl">Khung phụ</b><span data-i18n="viewDesc">Bật để có cảm giác bị đốc thúc; tắt để tập trung giải quyết vấn đề.</span><div class="vts"><button type="button" class="vt" data-view="chat" aria-pressed="true"></button><button type="button" class="vt" data-view="meet" aria-pressed="true"></button><button type="button" class="vt" data-view="cs" aria-pressed="true"></button></div></div>
-    <p class="ask" data-i18n="chooseMode">Chọn chế độ để bắt đầu:</p>
-    <div class="levels">
-      <button class="level" type="button" data-mode="sec"><b data-i18n="gmSec">Bảo mật</b><span data-i18n="gmSecDesc">Tìm lỗ hổng trong code PHP và vá trước khi bị khai thác tiếp.</span><span class="prog">0/13</span></button>
-      <button class="level" type="button" data-mode="perf"><b data-i18n="gmPerf">Hiệu năng</b><span data-i18n="gmPerfDesc">Tìm nguyên nhân khiến hệ thống chậm hoặc quá tải và chọn cách tối ưu đúng.</span><span class="prog">0/8</span></button>
-      <button class="level" type="button" data-mode="load"><b data-i18n="gmLoad">Quá tải</b><span data-i18n="gmLoadDesc">Hệ thống đang quá tải theo thời gian thực. Đọc số liệu, chọn đúng hành động trước khi sập.</span><span class="prog">0/4</span></button>
-    </div>
+  <div class="card lobby">
+    <header>
+      <h1 data-i18n-html="introTitle">ON-CALL <em>trực sự cố</em></h1>
+      <p data-i18n="introP1">02:00 sáng. Bạn là kỹ sư trực duy nhất trong phòng server. Khi một máy nháy đỏ, hãy tới kiểm tra và xử lý trước khi sự cố lan rộng.</p>
+    </header>
+    <div id="menu"></div>
+    <section class="settings" aria-labelledby="setTitle">
+      <h2 id="setTitle" data-i18n="setTitle">Tuỳ chọn</h2>
+      <div class="set"><div><b data-i18n="hudLang">Ngôn ngữ</b></div>
+        <div class="langs" role="group" aria-label="Language">
+          <button type="button" data-lang="vi" lang="vi">Tiếng Việt</button>
+          <button type="button" data-lang="ja" lang="ja">日本語</button>
+          <button type="button" data-lang="en" lang="en">English</button>
+        </div></div>
+      <div class="set"><div><b data-i18n="themeLbl">Bối cảnh</b><span data-i18n="themeDesc"></span></div>
+        <button class="opt" id="themeBtn" type="button" aria-pressed="false"><span id="themeTxt">Phòng server</span></button></div>
+      <div class="set"><div><b data-i18n="prTitle">Áp lực thời gian</b><span data-i18n="prDesc"></span></div>
+        <button class="opt" id="pressBtn" type="button" aria-pressed="false"><span id="pressTxt">Đang tắt</span></button></div>
+      <div class="set"><div><b data-i18n="sndLbl">Âm thanh</b></div>
+        <button class="opt" id="sndBtn" type="button" aria-pressed="true"><span id="sndTxt">Đang bật</span></button></div>
+      <div class="set"><div><b data-i18n="viewLbl">Khung phụ</b><span data-i18n="viewDesc"></span></div>
+        <div class="vts"><button type="button" class="vt" data-view="chat" aria-pressed="true"></button><button type="button" class="vt" data-view="meet" aria-pressed="true"></button><button type="button" class="vt" data-view="cs" aria-pressed="true"></button></div></div>
+    </section>
   </div>
 </div>
 
@@ -104,71 +100,81 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/core.js"></script>
+<script src="js/topics.js"></script>
 <script src="js/i18n.js"></script>
-<script src="js/incidents/sqli.js"></script>
-<script src="js/incidents/xss.js"></script>
-<script src="js/incidents/idor.js"></script>
+<!-- exercises:start (tạo tự động bằng: node tools/exercises.js sync) -->
+<script src="js/incidents/baddeploy.js"></script>
 <script src="js/incidents/batch.js"></script>
-<script src="js/incidents/traversal.js"></script>
-<script src="js/incidents/csrf.js"></script>
-<script src="js/incidents/upload.js"></script>
-<script src="js/incidents/md5.js"></script>
+<script src="js/incidents/botflood.js"></script>
+<script src="js/incidents/cachedown.js"></script>
 <script src="js/incidents/cmdi.js"></script>
-<script src="js/incidents/ssrf.js"></script>
-<script src="js/incidents/mass.js"></script>
-<script src="js/incidents/race.js"></script>
+<script src="js/incidents/csrf.js"></script>
+<script src="js/incidents/dbhog.js"></script>
+<script src="js/incidents/extslow.js"></script>
+<script src="js/incidents/flash.js"></script>
+<script src="js/incidents/idor.js"></script>
 <script src="js/incidents/juggle.js"></script>
-<script src="js/incidents/nplus1.js"></script>
-<script src="js/incidents/noindex.js"></script>
+<script src="js/incidents/mass.js"></script>
+<script src="js/incidents/md5.js"></script>
+<script src="js/incidents/memleak.js"></script>
 <script src="js/incidents/memory.js"></script>
-<script src="js/incidents/sesslock.js"></script>
-<script src="js/incidents/timeout.js"></script>
-<script src="js/incidents/syncjob.js"></script>
-<script src="js/incidents/stampede.js"></script>
+<script src="js/incidents/noindex.js"></script>
+<script src="js/incidents/nplus1.js"></script>
 <script src="js/incidents/offset.js"></script>
-<script src="js/scenarios.js"></script>
-<script src="js/incidents/en/sqli.js"></script>
-<script src="js/incidents/en/xss.js"></script>
-<script src="js/incidents/en/idor.js"></script>
+<script src="js/incidents/race.js"></script>
+<script src="js/incidents/sesslock.js"></script>
+<script src="js/incidents/sqli.js"></script>
+<script src="js/incidents/ssrf.js"></script>
+<script src="js/incidents/stampede.js"></script>
+<script src="js/incidents/syncjob.js"></script>
+<script src="js/incidents/timeout.js"></script>
+<script src="js/incidents/traversal.js"></script>
+<script src="js/incidents/upload.js"></script>
+<script src="js/incidents/xss.js"></script>
+<script src="js/incidents/zoneloss.js"></script>
 <script src="js/incidents/en/batch.js"></script>
-<script src="js/incidents/en/traversal.js"></script>
-<script src="js/incidents/en/csrf.js"></script>
-<script src="js/incidents/en/upload.js"></script>
-<script src="js/incidents/en/md5.js"></script>
 <script src="js/incidents/en/cmdi.js"></script>
-<script src="js/incidents/en/ssrf.js"></script>
-<script src="js/incidents/en/mass.js"></script>
-<script src="js/incidents/en/race.js"></script>
+<script src="js/incidents/en/csrf.js"></script>
+<script src="js/incidents/en/idor.js"></script>
 <script src="js/incidents/en/juggle.js"></script>
-<script src="js/incidents/ja/sqli.js"></script>
-<script src="js/incidents/ja/xss.js"></script>
-<script src="js/incidents/ja/idor.js"></script>
-<script src="js/incidents/ja/batch.js"></script>
-<script src="js/incidents/ja/traversal.js"></script>
-<script src="js/incidents/ja/csrf.js"></script>
-<script src="js/incidents/ja/upload.js"></script>
-<script src="js/incidents/ja/md5.js"></script>
-<script src="js/incidents/ja/cmdi.js"></script>
-<script src="js/incidents/ja/ssrf.js"></script>
-<script src="js/incidents/ja/mass.js"></script>
-<script src="js/incidents/ja/race.js"></script>
-<script src="js/incidents/ja/juggle.js"></script>
-<script src="js/incidents/en/nplus1.js"></script>
-<script src="js/incidents/en/noindex.js"></script>
+<script src="js/incidents/en/mass.js"></script>
+<script src="js/incidents/en/md5.js"></script>
 <script src="js/incidents/en/memory.js"></script>
-<script src="js/incidents/en/sesslock.js"></script>
-<script src="js/incidents/en/timeout.js"></script>
-<script src="js/incidents/en/syncjob.js"></script>
-<script src="js/incidents/en/stampede.js"></script>
+<script src="js/incidents/en/noindex.js"></script>
+<script src="js/incidents/en/nplus1.js"></script>
 <script src="js/incidents/en/offset.js"></script>
-<script src="js/incidents/ja/nplus1.js"></script>
-<script src="js/incidents/ja/noindex.js"></script>
+<script src="js/incidents/en/race.js"></script>
+<script src="js/incidents/en/sesslock.js"></script>
+<script src="js/incidents/en/sqli.js"></script>
+<script src="js/incidents/en/ssrf.js"></script>
+<script src="js/incidents/en/stampede.js"></script>
+<script src="js/incidents/en/syncjob.js"></script>
+<script src="js/incidents/en/timeout.js"></script>
+<script src="js/incidents/en/traversal.js"></script>
+<script src="js/incidents/en/upload.js"></script>
+<script src="js/incidents/en/xss.js"></script>
+<script src="js/incidents/ja/batch.js"></script>
+<script src="js/incidents/ja/cmdi.js"></script>
+<script src="js/incidents/ja/csrf.js"></script>
+<script src="js/incidents/ja/idor.js"></script>
+<script src="js/incidents/ja/juggle.js"></script>
+<script src="js/incidents/ja/mass.js"></script>
+<script src="js/incidents/ja/md5.js"></script>
 <script src="js/incidents/ja/memory.js"></script>
-<script src="js/incidents/ja/sesslock.js"></script>
-<script src="js/incidents/ja/timeout.js"></script>
-<script src="js/incidents/ja/syncjob.js"></script>
-<script src="js/incidents/ja/stampede.js"></script>
+<script src="js/incidents/ja/noindex.js"></script>
+<script src="js/incidents/ja/nplus1.js"></script>
 <script src="js/incidents/ja/offset.js"></script>
+<script src="js/incidents/ja/race.js"></script>
+<script src="js/incidents/ja/sesslock.js"></script>
+<script src="js/incidents/ja/sqli.js"></script>
+<script src="js/incidents/ja/ssrf.js"></script>
+<script src="js/incidents/ja/stampede.js"></script>
+<script src="js/incidents/ja/syncjob.js"></script>
+<script src="js/incidents/ja/timeout.js"></script>
+<script src="js/incidents/ja/traversal.js"></script>
+<script src="js/incidents/ja/upload.js"></script>
+<script src="js/incidents/ja/xss.js"></script>
+<!-- exercises:end -->
 <script src="js/grader.js"></script>
 <script src="js/state.js"></script>
 <script src="js/characters.js"></script>
@@ -179,6 +185,7 @@
 <script src="js/overload.js"></script>
 <script src="js/pressure.js"></script>
 <script src="js/office.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

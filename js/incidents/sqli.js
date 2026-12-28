@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
-  id:'sqli', host:'web-01', sev:'SEV-1', title:'Truy vấn bài viết chậm bất thường',
+  id:'sqli', topic:'inject', level:1, host:'web-01', sev:'SEV-1', title:'Truy vấn bài viết chậm bất thường',
   brief:'Trang /articles.php vừa trả về hơn 18 nghìn dòng trong một request và DB đang quá tải. Access log của web-01:',
   logAsk:'Bấm vào dòng log cho thấy dấu hiệu tấn công.',
   logs:[

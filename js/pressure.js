@@ -239,6 +239,7 @@ function pressureRestart(){
   $('down').classList.remove('on');
   const i = active;
   if (i >= 0) delete prog[i];
+  S.next = INCIDENTS[i] ? INCIDENTS[i].id : null;   // làm lại đúng bài vừa hỏng
   syncStations(); hud(); raise();
 }
 $('downBtn').onclick = pressureRestart;

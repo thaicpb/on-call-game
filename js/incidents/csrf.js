@@ -3,7 +3,7 @@
 // Tham số 1: dữ liệu sự cố (log, code, 3 bản vá, replay, bài học).
 // Tham số 2: bộ chấm cho cấp độ Nâng cao (đề bài, gợi ý, grade, lời giải mẫu).
 defineIncident({
-  id:'csrf', host:'web-03', sev:'SEV-2', title:'Email tài khoản bị đổi hàng loạt',
+  id:'csrf', topic:'auth', level:2, host:'web-03', sev:'SEV-2', title:'Email tài khoản bị đổi hàng loạt',
   brief:'Nhiều khách hàng báo email tài khoản bị đổi dù họ không thao tác gì, chỉ bấm vào một link quà tặng. Log của web-03:',
   logAsk:'Bấm vào dòng log cho thấy request đổi email không đến từ trang của mình.',
   logs:[

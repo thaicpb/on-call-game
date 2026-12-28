@@ -4,7 +4,7 @@
 const UI = {
 vi:{
   langName:'Tiếng Việt', sep:', ',
-  hudGmode:'Chế độ', gmSec:'Bảo mật', gmPerf:'Hiệu năng', chooseMode:'Chọn chế độ để bắt đầu:', modesBtn:'Chọn chế độ khác',
+  hudGmode:'Danh sách bài', gmSec:'Bảo mật', gmPerf:'Hiệu năng', modesBtn:'Chọn bài khác',
   gmSecDesc:'Tìm lỗ hổng trong code PHP và vá trước khi bị khai thác tiếp.',
   gmPerfDesc:'Tìm nguyên nhân khiến hệ thống chậm hoặc quá tải và chọn cách tối ưu đúng.',
   brandSub:'Ca trực đêm · phòng server tầng 3',
@@ -46,7 +46,7 @@ vi:{
 },
 en:{
   langName:'English', sep:', ',
-  hudGmode:'Mode', gmSec:'Security', gmPerf:'Performance', chooseMode:'Choose a mode to start:', modesBtn:'Choose another mode',
+  hudGmode:'Exercises', gmSec:'Security', gmPerf:'Performance', modesBtn:'Choose another exercise',
   gmSecDesc:'Find the vulnerability in the PHP code and patch it before it is exploited again.',
   gmPerfDesc:'Find what makes the system slow or overloaded and choose the right optimization.',
   brandSub:'Night shift · server room, floor 3',
@@ -88,7 +88,7 @@ en:{
 },
 ja:{
   langName:'日本語', sep:'、',
-  hudGmode:'モード', gmSec:'セキュリティ', gmPerf:'パフォーマンス', chooseMode:'モードを選んで開始:', modesBtn:'別のモードを選ぶ',
+  hudGmode:'課題一覧', gmSec:'セキュリティ', gmPerf:'パフォーマンス', modesBtn:'別の課題を選ぶ',
   gmSecDesc:'PHPコードの脆弱性を見つけ、再び悪用される前に修正します。',
   gmPerfDesc:'システムが遅い、または過負荷になる原因を見つけ、正しい最適化を選びます。',
   brandSub:'夜間当番 · 3階サーバールーム',
