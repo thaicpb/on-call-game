@@ -2,6 +2,12 @@
 /* ============================================================
    6. CỬA SỔ SỰ CỐ
    ============================================================ */
+// Thứ tự hiện các bản vá, xáo lại mỗi lần làm bài. p.patch vẫn là chỉ số gốc trong dữ liệu.
+function shuffled(n){
+  const a = Array.from({length:n}, (x, i) => i);
+  for (let i = n-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
 function openModal(st){
   // Một máy có thể có nhiều sự cố trong cùng chế độ (các kịch bản Quá tải): ưu tiên sự cố đang báo động.
   const cur = INCIDENTS[active];
@@ -9,7 +15,7 @@ function openModal(st){
   if (i < 0) return;
   openInc = i; target = null; pending = null;
   for (const k in keys) keys[k] = false;
-  if (!prog[i]) prog[i] = {step:0, ok:false, fb:null, pick:-1, patch:-1, wrong:0, hints:0, fails:0, code:null, res:null, usedSol:false};
+  if (!prog[i]) prog[i] = {step:0, ok:false, fb:null, pick:-1, patch:-1, wrong:0, hints:0, fails:0, code:null, res:null, usedSol:false, order:shuffled((INCIDENTS[i].patches || []).length)};
   if (INCIDENTS[i].kind === 'sim') sim = null;
   $('modal').classList.add('on'); render();
 }
@@ -53,8 +59,8 @@ function render(){
       (p.fails >= 2 ? '<button type="button" class="ghost" data-act="solution">'+tx('solution')+'</button>' : '')+'</div>'+
       '<p class="note">'+tx('hardNote')+(p.fails >= 2 ? tx('hardNoteSol') : '')+'</p>';
   } else if (p.step === 2) {
-    h += '<p class="ask">'+tx('choosePatch', inc.host)+'</p><div class="patches">'+inc.patches.map((pt, i) =>
-      '<button type="button" class="patch'+(p.patch === i ? ' sel' : '')+'" data-act="patch" data-i="'+i+'"><b>'+String.fromCharCode(65+i)+'. '+esc(pt.name)+'</b>'+staticCode(pt.code)+'</button>').join('')+'</div>'+
+    h += '<p class="ask">'+tx('choosePatch', inc.host)+'</p><div class="patches">'+p.order.map((i, pos) => { const pt = inc.patches[i]; return (
+      '<button type="button" class="patch'+(p.patch === i ? ' sel' : '')+'" data-act="patch" data-i="'+i+'"><b>'+String.fromCharCode(65+pos)+'. '+esc(pt.name)+'</b>'+staticCode(pt.code)+'</button>'); }).join('')+'</div>'+
       '<div class="row"><button type="button" class="primary" data-act="deploy"'+(p.patch < 0 ? ' disabled' : '')+'>'+tx('deploy')+'</button></div>';
   } else if (p.res) {
     const H = HARD[inc.id], r = p.res;
@@ -69,7 +75,7 @@ function render(){
     h += '</div>';
   } else {
     const pt = inc.patches[p.patch], good = !!pt.good;
-    h += '<p class="brief">'+tx('deployed', String.fromCharCode(65+p.patch))+'</p><div class="replay">'+inc.replay.map((r, i) =>
+    h += '<p class="brief">'+tx('deployed', String.fromCharCode(65+p.order.indexOf(p.patch)))+'</p><div class="replay">'+inc.replay.map((r, i) =>
       '<div class="rq"><span class="tag '+r[0]+'">'+KIND[r[0]]+'</span><code>'+esc(r[1])+'</code><span class="out '+(pt.out[i][1] ? 'ok' : 'ng')+'">'+(pt.out[i][1] ? '✓ ' : '✗ ')+esc(pt.out[i][0])+'</span></div>').join('')+'</div>';
     h += '<div class="result"><div class="fb '+(good ? 'ok' : 'no')+'">'+esc(pt.verdict)+'</div>';
     if (good) {

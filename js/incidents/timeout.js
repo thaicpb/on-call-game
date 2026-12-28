@@ -9,9 +9,10 @@ defineIncident({
     '14:05:10 GET /api/checkout.php  ...           upstream=shipfast.example (no response)',
     '14:05:40 php-fpm: WARNING: [pool www] server reached pm.max_children setting (20)',
     '14:05:41 GET /api/health.php    504  60000ms',
-    '14:06:10 GET /api/checkout.php  504  60000ms  upstream=shipfast.example (no response)'],
+    '14:06:10 GET /api/checkout.php  504  60000ms  upstream=shipfast.example (no response)',
+    '14:06:12 GET /api/orders.php    504  60000ms'],
   logAnswer:[1,4],
-  logHint:{2:'Hết worker là hậu quả. Các worker đó đang bận làm gì?',3:'health.php không gọi đối tác nhưng vẫn 504 vì không còn worker nào rảnh. Hãy tìm thứ đang giữ các worker.'},
+  logHint:{5:'orders.php không gọi đối tác. Nó cũng là nạn nhân vì không còn worker rảnh.',2:'Hết worker là hậu quả. Các worker đó đang bận làm gì?',3:'health.php không gọi đối tác nhưng vẫn 504 vì không còn worker nào rảnh. Hãy tìm thứ đang giữ các worker.'},
   logOk:'Đúng. Đối tác vận chuyển không phản hồi, mỗi request checkout giữ một worker suốt 60 giây. Khi cả 20 worker đều bị giữ thì mọi API khác cũng treo theo.',
   codeAsk:'Bấm vào một dòng thiết lập hoặc thực hiện lời gọi ra ngoài mà không giới hạn thời gian chờ.',
   code:`<?php
@@ -24,32 +25,37 @@ echo json_encode(['shipping' => $quote['fee']]);`,
   near:{5:'Dòng này cũng có vấn đề khi $body là false, nhưng nó chưa kịp chạy: request đã treo ở dòng phía trên.',2:'Tạo handle chưa gửi gì đi. Hãy xem các tuỳ chọn được đặt và lúc lời gọi thật sự diễn ra.'},
   codeOk:'Đúng. Không có tuỳ chọn timeout nào được đặt, nên curl_exec() chờ vô thời hạn khi đối tác không trả lời.',
   patches:[
-    {name:'Đặt set_time_limit(5) ở đầu script',
-     code:`set_time_limit(5);
-$body = curl_exec($ch);`,
-     out:[['200 OK',1],['Vẫn treo 60 giây',0],['20/20, hết worker',0],['504 Gateway Timeout',0]],
-     verdict:'Trên Linux, max_execution_time chỉ tính thời gian chạy của chính script. Thời gian chờ mạng không được tính, nên giới hạn này không cắt được lời gọi đang treo.'},
-    {name:'Đặt timeout cho cURL và có phương án khi đối tác lỗi', good:true,
-     code:`curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 1);
-curl_setopt($ch, CURLOPT_TIMEOUT, 2);
+    {name:'Đặt CURLOPT_CONNECTTIMEOUT là 2 giây',
+     code:`curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
 $body = curl_exec($ch);
 if ($body === false) {
-    error_log('shipfast quote failed: ' . curl_error($ch));
-    echo json_encode(['shipping' => null, 'note' => 'quote_unavailable']);
+    error_log('shipfast: ' . curl_error($ch));
+    echo json_encode(['shipping' => null]);
+    exit;
+}`,
+     out:[['200 OK',1],['Vẫn treo 60 giây',0],['20/20, hết worker',0],['504 Gateway Timeout',0]],
+     verdict:'Tuỳ chọn này chỉ giới hạn bước mở kết nối. Đối tác đã nhận kết nối rồi im lặng, nên phần chờ dữ liệu vẫn không có giới hạn.'},
+    {name:'Đặt CURLOPT_TIMEOUT là 2 giây', good:true,
+     code:`curl_setopt($ch, CURLOPT_TIMEOUT, 2);
+$body = curl_exec($ch);
+if ($body === false) {
+    error_log('shipfast: ' . curl_error($ch));
+    echo json_encode(['shipping' => null]);
     exit;
 }`,
      out:[['200 OK',1],['200 sau 2 giây, phí vận chuyển báo tạm chưa có',1],['10/20',1],['200 OK',1]],
-     verdict:'Mỗi request chỉ giữ worker tối đa 2 giây. Khi đối tác lỗi, checkout vẫn trả lời được và các API khác không bị ảnh hưởng.'},
-    {name:'Tự động thử lại 3 lần khi lỗi',
-     code:`for ($i = 0; $i < 3; $i++) {
-    $body = curl_exec($ch);
-    if ($body !== false) {
-        break;
-    }
+     verdict:'CURLOPT_TIMEOUT tính cho toàn bộ lời gọi, từ lúc kết nối tới khi nhận xong. Mỗi request chỉ giữ worker tối đa 2 giây và checkout vẫn trả lời được.'},
+    {name:'Giới hạn script bằng set_time_limit(2)',
+     code:`set_time_limit(2);   // seconds
+$body = curl_exec($ch);
+if ($body === false) {
+    error_log('shipfast: ' . curl_error($ch));
+    echo json_encode(['shipping' => null]);
+    exit;
 }`,
-     out:[['200 OK',1],['Treo lâu gấp 3 lần',0],['20/20, hết worker',0],['504 Gateway Timeout',0]],
-     verdict:'Thử lại mà không có timeout chỉ kéo dài thời gian giữ worker, đồng thời dồn thêm tải lên một đối tác đang quá tải.'}],
-  replay:[['legit','Đối tác phản hồi bình thường (95 ms)'],['load','Đối tác không phản hồi, 5 request checkout/giây'],['check','Số worker PHP-FPM đang bận'],['legit','GET /api/health.php trong lúc đối tác chậm']],
+     out:[['200 OK',1],['Vẫn treo 60 giây',0],['20/20, hết worker',0],['504 Gateway Timeout',0]],
+     verdict:'Trên Linux, giới hạn này chỉ tính thời gian chạy của chính script. Thời gian chờ mạng không được tính nên lời gọi đang treo không bị cắt.'}],
+  replay:[['legit','Đối tác phản hồi bình thường (95 ms)'],['load','Đối tác nhận kết nối nhưng không trả lời, 5 request checkout/giây'],['check','Số worker PHP-FPM đang bận'],['legit','GET /api/health.php trong lúc đối tác chậm']],
   lesson:{title:'Gọi dịch vụ ngoài không có timeout',points:[
     'Mọi lời gọi mạng cần timeout kết nối và timeout tổng.',
     'max_execution_time không tính thời gian chờ mạng trên Linux.',

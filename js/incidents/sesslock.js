@@ -25,23 +25,28 @@ echo json_encode($data);`,
   near:{5:'Hàm này chậm thật, nhưng 3 request song song lẽ ra vẫn xong sau 2 giây. Thứ gì khiến chúng phải xếp hàng?',3:'Kiểm tra đăng nhập là cần thiết. Hãy xem session được mở như thế nào.'},
   codeOk:'Đúng. Với session lưu bằng file, session_start() khoá file session cho tới khi script kết thúc. Request khác của cùng người dùng phải chờ khoá đó.',
   patches:[
-    {name:'Bỏ session, đọc user_id từ tham số URL',
-     code:`$userId = (int)($_GET['user_id'] ?? 0);
-$data = buildWidget($pdo, $userId, $_GET['name'] ?? '');`,
-     out:[['Chạy song song, mỗi request 2 giây',1],['2,0 giây',1],['200, trả số liệu của user_id tuỳ ý',0],['Đổi user_id trên URL là xem được số liệu của người khác',0]],
-     verdict:'Hết xếp hàng nhưng API không còn kiểm tra đăng nhập, và ai cũng xem được số liệu của người khác. Đây là đổi lỗi hiệu năng lấy lỗ hổng bảo mật.'},
-    {name:'Đọc session rồi nhả khoá ngay bằng read_and_close', good:true,
+    {name:'Mở session với read_and_close', good:true,
      code:`session_start(['read_and_close' => true]);
 if (!isset($_SESSION['user_id'])) { http_response_code(401); exit; }
 $userId = $_SESSION['user_id'];
 $data = buildWidget($pdo, $userId, $_GET['name'] ?? '');`,
      out:[['Chạy song song, mỗi request 2 giây',1],['2,0 giây (trước: 6,0 giây)',1],['401 Unauthorized',1],['Chỉ xem được số liệu của chính mình',1]],
-     verdict:'API này chỉ đọc session, không ghi. Nhả khoá ngay sau khi đọc thì các request của cùng một người dùng chạy song song được.'},
-    {name:'Tăng pm.max_children của PHP-FPM từ 20 lên 100',
-     code:`; php-fpm pool www
-pm.max_children = 100`,
+     verdict:'API này chỉ đọc session, không ghi. Đọc xong nhả khoá ngay thì các request của cùng một người chạy song song được.'},
+    {name:'Mở session với lazy_write',
+     code:`session_start(['lazy_write' => true]);
+if (!isset($_SESSION['user_id'])) { http_response_code(401); exit; }
+$userId = $_SESSION['user_id'];
+$data = buildWidget($pdo, $userId, $_GET['name'] ?? '');`,
      out:[['Vẫn chạy lần lượt, chờ khoá session',0],['6,0 giây',0],['401 Unauthorized',1],['Chỉ xem được số liệu của chính mình',1]],
-     verdict:'Worker không thiếu. Ba request đều có worker ngay, nhưng hai trong số đó đứng chờ khoá file session.'}],
+     verdict:'lazy_write chỉ bỏ bước ghi khi dữ liệu không đổi, và vốn đã bật mặc định. Khoá vẫn được giữ từ session_start() tới cuối script.'},
+    {name:'Đóng session bằng session_write_close()',
+     code:`session_start();
+if (!isset($_SESSION['user_id'])) { http_response_code(401); exit; }
+$data = buildWidget($pdo, $_SESSION['user_id'], $_GET['name'] ?? '');
+session_write_close();
+echo json_encode($data);`,
+     out:[['Vẫn chạy lần lượt, chờ khoá session',0],['6,0 giây',0],['401 Unauthorized',1],['Chỉ xem được số liệu của chính mình',1]],
+     verdict:'Đúng hàm nhưng sai chỗ: khoá chỉ được nhả sau khi buildWidget() đã chạy xong 2 giây. Lệnh này phải đứng trước phần việc nặng.'}],
   replay:[['load','3 ô số liệu của cùng một người dùng, gọi song song'],['load','Thời gian tới khi dashboard hiện đủ'],['legit','Người chưa đăng nhập gọi API'],['legit','Phạm vi dữ liệu người dùng xem được']],
   lesson:{title:'Khoá session trong PHP',points:[
     'Session lưu bằng file bị khoá từ session_start() tới khi script kết thúc hoặc gọi session_write_close().',

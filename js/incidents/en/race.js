@@ -9,19 +9,15 @@ translateIncident('en', 'race', {
   codeOk:'Correct. There is a gap between checking used and writing used = 1. A second request that slips into that gap sees the code as still unused.',
   near:{6:'Adding credit is the right action. The problem is that it runs based on a check that may already be stale.',2:'This SELECT is not syntactically wrong. Think about whether another request can slip in between the read and the write.'},
   patches:[
-    {name:'Check one more time right before adding credit',
-     out:['200, credits 500,000','Both requests are credited','Both requests are credited','409 Conflict'],
-     verdict:'Checking twice only narrows the gap, it does not remove it. Two requests can still both read used=0.'},
-    {name:'Conditional UPDATE and rowCount() check inside a transaction',
-     out:['200, credits 500,000','One request succeeds, the other gets 409','One request succeeds, the other gets 409','409 Conflict'],
-     verdict:'The check and the write are in the same UPDATE statement, so the DB guarantees that only one request can change used from 0 to 1. The transaction makes marking the code and adding credit succeed or roll back together.'},
-    {name:'Lock with flock() on a local file',
-     code:`$lock = fopen('/tmp/coupon.lock', 'c');
-flock($lock, LOCK_EX);
-// ... check and add credit as before ...
-flock($lock, LOCK_UN);`,
-     out:['200, credits 500,000','One request succeeds, the other gets 409','Both requests are credited','409 Conflict'],
-     verdict:'A lock file only works within one machine. The system runs several web servers behind a load balancer, and two requests that land on different machines cannot lock each other out.'}],
+    {name:'Put the check and write in a transaction',
+     out:['200, 500,000 added','Both requests get the credit','Both requests get the credit','409 Conflict'],
+     verdict:'A transaction does not lock rows on SELECT. Two transactions still both read used=0 and both add credit. This approach needs SELECT ... FOR UPDATE.'},
+    {name:'Lock the section with flock()',
+     out:['200, 500,000 added','One request succeeds, the other gets 409','Both requests get the credit','409 Conflict'],
+     verdict:'A lock file only works within one machine. Two requests landing on different web servers do not block each other.'},
+    {name:'Put the used = 0 condition in the UPDATE',
+     out:['200, 500,000 added','One request succeeds, the other gets 409','One request succeeds, the other gets 409','409 Conflict'],
+     verdict:'The check and the write are one UPDATE statement, so the DB guarantees that only one request can change used from 0 to 1.'}],
   replay:['One request uses code TET50 for the first time','Two concurrent requests with the same code VIP1, hitting the same web server','Two concurrent requests with the same code VIP1, hitting two different web servers','Reusing code TET50, which was already used'],
   lesson:{title:'Race condition (check then write)',points:[
     'Checking with SELECT and then running UPDATE is two steps, and another request can slip in between.',

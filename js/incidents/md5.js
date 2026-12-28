@@ -11,7 +11,9 @@ defineIncident({
     '03:41:10 login ok  user=binh@shop.example  ip=203.0.113.50  attempt=1',
     '03:41:11 login ok  user=chi@shop.example   ip=203.0.113.50  attempt=1',
     '03:41:12 login ok  user=dung@shop.example  ip=203.0.113.50  attempt=1',
-    '03:41:30 audit: users.password sample = 5f4dcc3b5aa765d61d8327deb882cf99'],
+    '03:41:30 audit: users.password sample = 5f4dcc3b5aa765d61d8327deb882cf99',
+    '03:42:05 login failed user=em@shop.example   ip=198.51.100.23 attempt=1',
+    '03:42:20 login ok  user=em@shop.example    ip=198.51.100.23 attempt=2'],
   logAnswer:[1,2,3,4],
   logOk:'Đúng. Một địa chỉ IP đăng nhập đúng ngay lần đầu vào nhiều tài khoản, tức là kẻ tấn công đã biết mật khẩu. Hash mẫu dài 32 ký tự hex là MD5 không có salt (đây là MD5 của chữ "password"), tra bảng có sẵn là ra.',
   codeAsk:'Bấm vào một dòng code khiến mật khẩu dễ bị khôi phục từ DB.',
@@ -31,33 +33,40 @@ function login(PDO $pdo, string $email, string $password): bool {
   near:{4:'Câu INSERT dùng prepared statement, không có vấn đề. Hãy xem giá trị được lưu vào cột password.',8:'Câu SELECT này an toàn. Vấn đề nằm ở thuật toán hash.'},
   codeOk:'Đúng. MD5 tính rất nhanh và không có salt, nên hash bị lộ có thể tra ngược hoặc dò hàng loạt.',
   patches:[
-    {name:'Đổi sang SHA-1 kèm salt cố định',
-     code:`$hash = sha1('s3cr3t-salt' . $password);
+    {name:'Dùng SHA-256 với salt riêng từng người',
+     code:`// register:
+$salt = bin2hex(random_bytes(16));
+$hash = $salt . ':' . hash('sha256', $salt . $password);
 // login:
-return $hash !== false && $hash === sha1('s3cr3t-salt' . $password);`,
-     out:[['Không đăng nhập được, hash cũ không còn khớp',0],['Đăng nhập được',1],['Dò ra hàng loạt, SHA-1 cũng tính rất nhanh',0],['Giống nhau, vì salt dùng chung',0]],
-     verdict:'SHA-1 vẫn là hàm hash nhanh, salt cố định không ngăn được dò hàng loạt. Bản vá còn khoá toàn bộ người dùng cũ vì không có bước chuyển đổi.'},
-    {name:'password_hash() và tự nâng cấp hash cũ khi đăng nhập', good:true,
+if (strpos((string)$hash, ':') === false) {
+    return hash_equals((string)$hash, md5($password));
+}
+[$salt, $h] = explode(':', $hash);
+return hash_equals($h, hash('sha256', $salt . $password));`,
+     out:[['Đăng nhập được',1],['Đăng nhập được',1],['Dò được hàng tỉ mật khẩu mỗi giây, hash MD5 cũ vẫn còn',0],['Khác nhau',1]],
+     verdict:'Salt riêng làm hai hash khác nhau, nhưng SHA-256 vẫn là hàm tính nhanh nên GPU dò rất hiệu quả. Hash MD5 cũ cũng không bao giờ được thay.'},
+    {name:'Dùng password_hash() và thay dần hash cũ', good:true,
      code:`// register:
 $hash = password_hash($password, PASSWORD_DEFAULT);
 // login:
-if ($hash === false) {
-    return false;
-}
-if (strlen($hash) === 32 && hash_equals($hash, md5($password))) {
+if ($hash === md5($password)) {
     saveHash($pdo, $email, password_hash($password, PASSWORD_DEFAULT));
     return true;
 }
-return password_verify($password, $hash);`,
-     out:[['Đăng nhập được, hash được nâng lên bcrypt',1],['Đăng nhập được',1],['Không khả thi ở quy mô lớn, bcrypt chậm có chủ đích',1],['Khác nhau, mỗi hash có salt ngẫu nhiên',1]],
-     verdict:'password_hash() dùng thuật toán chậm có chủ đích và salt ngẫu nhiên cho từng mật khẩu. Người dùng cũ vẫn đăng nhập được và hash MD5 được thay dần.'},
-    {name:'Giữ MD5, bắt mật khẩu mới dài từ 12 ký tự',
-     code:`if (strlen($password) < 12) {
-    throw new InvalidArgumentException('Mật khẩu quá ngắn');
+return $hash !== false && password_verify($password, $hash);`,
+     out:[['Đăng nhập được, hash được đổi sang bcrypt',1],['Đăng nhập được',1],['Không khả thi với hash bcrypt, tính chậm có chủ đích',1],['Khác nhau',1]],
+     verdict:'bcrypt chậm có chủ đích và tự sinh salt cho từng mật khẩu. Người dùng cũ vẫn đăng nhập được, và hash MD5 được thay ở lần đăng nhập kế tiếp.'},
+    {name:'Dùng password_hash() khi đăng ký và đăng nhập',
+     code:`// register:
+$hash = password_hash($password, PASSWORD_DEFAULT);
+$stmt->execute([':e' => $email, ':p' => $hash]);
+// login:
+if ($hash === false || !password_verify($password, $hash)) {
+    return false;
 }
-$hash = md5($password);`,
-     out:[['Đăng nhập được',1],['Đăng nhập được',1],['Hash MD5 cũ vẫn bị dò ra hàng loạt',0],['Giống nhau, vì không có salt',0]],
-     verdict:'Quy định độ dài chỉ áp dụng cho mật khẩu mới. Toàn bộ hash MD5 đang nằm trong DB vẫn yếu như trước.'}],
+return true;`,
+     out:[['Không đăng nhập được, password_verify() không đọc được hash MD5',0],['Đăng nhập được',1],['Hash MD5 cũ nằm yên trong DB và bị dò ra',0],['Khác nhau',1]],
+     verdict:'Thuật toán đúng nhưng thiếu đường chuyển đổi. Toàn bộ người dùng cũ bị khoá ngoài, còn hash MD5 của họ không được thay.'}],
   replay:[['legit','Người dùng cũ (hash MD5 trong DB) đăng nhập đúng mật khẩu'],['legit','Người dùng mới đăng ký rồi đăng nhập'],['attack','Kẻ tấn công dò mật khẩu từ bản sao DB bằng GPU'],['check','Hai người dùng đặt cùng mật khẩu có hash khác nhau không?']],
   lesson:{title:'Lưu mật khẩu',points:[
     'MD5 và SHA-1 được thiết kế để tính nhanh, nên không phù hợp cho mật khẩu.',

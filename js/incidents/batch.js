@@ -11,9 +11,11 @@ defineIncident({
     '02:00:01 import: row 0 saved',
     '02:00:01 PHP Notice:  Undefined index: enterprise in /app/batch/import.php on line 4',
     '02:00:01 PHP Fatal error:  Uncaught Error: Call to a member function getPrice() on null in /app/batch/import.php:5',
-    '02:00:01 cron: import.php exited with code 255'],
+    '02:00:01 cron: import.php exited with code 255',
+    '02:05:00 cron: start cleanup.php',
+    '02:05:01 PHP Deprecated:  Array and string offset access syntax with curly braces is deprecated in /app/batch/cleanup.php on line 12'],
   logAnswer:[2],
-  logHint:{3:'Fatal error là triệu chứng. Hãy xem dòng ngay trước nó: vì sao biến lại là null?',4:'Exit code 255 là hậu quả cuối cùng. Nguyên nhân nằm ở phía trên.'},
+  logHint:{6:'Cảnh báo này thuộc job cleanup.php, chạy sau và không liên quan tới import.php.',3:'Fatal error là triệu chứng. Hãy xem dòng ngay trước nó: vì sao biến lại là null?',4:'Exit code 255 là hậu quả cuối cùng. Nguyên nhân nằm ở phía trên.'},
   logOk:'Đúng. Ở PHP 7.4, đọc một key không tồn tại chỉ sinh Notice và trả về null. Null đó gây ra Fatal error ở dòng kế tiếp.',
   codeAsk:'Bấm vào dòng code cần sửa.',
   code:`<?php
@@ -28,31 +30,39 @@ exit(0);`,
   near:{5:'Dòng này là nơi chương trình chết, nhưng giá trị null đến từ dòng phía trên.',8:'exit(0) cũng cần xem lại, nhưng trước hết hãy tìm nơi sinh ra giá trị null.'},
   codeOk:'Đúng. Giá trị plan trong dữ liệu đầu vào không được kiểm tra trước khi dùng làm key của mảng.',
   patches:[
-    {name:'Tắt cảnh báo bằng toán tử @',
-     code:`$plan  = @$plans[$row['plan']];
-$price = $plan->getPrice();`,
-     out:[['Đã lưu',1],['Fatal error: getPrice() on null',0],['Không chạy tới',0],['Exit 255, log mất luôn dòng Notice',0]],
-     verdict:'@ chỉ ẩn Notice, $plan vẫn là null và job vẫn chết. Giờ còn khó chẩn đoán hơn vì mất dấu vết trong log.'},
-    {name:'Validate, ghi log, bỏ qua dòng lỗi và trả exit code đúng', good:true,
-     code:`$planKey = $row['plan'] ?? '';
-if (!isset($plans[$planKey])) {
-    error_log("import: row {$i} unknown plan '{$planKey}', skipped");
+    {name:'Bỏ qua dòng có plan lạ và đếm lỗi', good:true,
+     code:`// before the loop: $failed = 0;
+if (!isset($plans[$row['plan']])) {
+    error_log("import: row {$i} unknown plan '{$row['plan']}'");
     $failed++;
     continue;
 }
-$plan = $plans[$planKey];
-// ... cuối file:
-exit($failed > 0 ? 1 : 0);`,
+$plan = $plans[$row['plan']];
+// end of file: exit($failed > 0 ? 1 : 0);`,
      out:[['Đã lưu',1],['Bỏ qua, log ghi rõ số dòng và giá trị plan',1],['Đã lưu',1],['Exit 1, cron báo có dòng lỗi cần xem',1]],
-     verdict:'Dòng dữ liệu xấu được ghi log đủ để chẩn đoán, các dòng còn lại vẫn được nhập, và exit code phản ánh đúng kết quả.'},
-    {name:'Bọc cả vòng lặp trong try/catch rỗng',
-     code:`try {
-    foreach ($rows as $i => $row) { /* ... */ }
-} catch (Throwable $e) {
+     verdict:'Dòng xấu được ghi log đủ để chẩn đoán, các dòng còn lại vẫn nhập, và exit code phản ánh đúng kết quả.'},
+    {name:'Dùng gói basic khi không tìm thấy plan',
+     code:`$plan = $plans[$row['plan']] ?? null;
+if ($plan === null) {
+    error_log("import: row {$i} has no plan, using basic");
+    $plan = $plans['basic'];
 }
-exit(0);`,
-     out:[['Đã lưu',1],['Lỗi bị nuốt, không có log',0],['Không được nhập vì vòng lặp đã thoát',0],['Exit 0, cron báo thành công giả',0]],
-     verdict:'Job không còn crash nhưng dữ liệu vẫn thiếu, và hệ thống giám sát báo thành công. Lỗi im lặng là loại khó phát hiện nhất.'}],
+$price = $plan->getPrice();
+save($email, $price);`,
+     out:[['Đã lưu',1],['Lưu với giá gói basic, khách enterprise bị tính sai tiền',0],['Đã lưu',1],['Exit 0, không ai biết có dòng sai',0]],
+     verdict:'Job chạy hết nhưng ghi dữ liệu sai vào DB và vẫn báo thành công. Giá trị mặc định cho dữ liệu tiền bạc nguy hiểm hơn việc dừng lại.'},
+    {name:'Bọc vòng lặp bằng try/catch và ghi log',
+     code:`try {
+    foreach ($rows as $i => $row) {
+        $price = $plans[$row['plan']]->getPrice();
+        save(trim($row['email']), $price);
+    }
+} catch (Throwable $e) {
+    error_log('import failed: ' . $e->getMessage());
+    exit(1);
+}`,
+     out:[['Đã lưu',1],['Log chỉ có "getPrice() on null", không rõ dòng nào',0],['Không được nhập vì vòng lặp đã thoát',0],['Exit 1',1]],
+     verdict:'try/catch nằm ngoài vòng lặp nên một dòng xấu vẫn làm dừng cả lô. Kết quả gần như y hệt lúc sự cố, chỉ khác câu chữ trong log.'}],
   replay:[['legit','Dòng 0: plan=basic'],['bad','Dòng 1: plan=enterprise (không có trong $plans)'],['legit','Dòng 2: plan=pro'],['check','Exit code trả về cho cron']],
   lesson:{title:'Undefined index và exit code của batch',points:[
     'PHP 7.4: key không tồn tại chỉ sinh Notice và trả null, lỗi thật nổ ra ở chỗ khác.',

@@ -10,9 +10,10 @@ defineIncident({
     '10:11:05 user=2001 POST /api/profile.php  {"name":"An","phone":"0901234567"}   200',
     '10:14:22 user=1337 POST /api/profile.php  {"name":"x","role":"admin"}           200',
     '10:14:30 user=1337 GET  /admin/users.php                                        200',
-    '10:15:02 user=1337 POST /api/profile.php  {"name":"x","credit":999999}          200'],
+    '10:15:02 user=1337 POST /api/profile.php  {"name":"x","credit":999999}          200',
+    '10:16:11 user=2044 POST /api/profile.php  {"name":"Admin","phone":"0900000001"}  200'],
   logAnswer:[1,3],
-  logHint:{2:'Đây là hậu quả: user 1337 đã vào được trang quản trị. Hãy tìm request khiến họ có quyền đó.'},
+  logHint:{4:'"Admin" ở đây chỉ là tên hiển thị. Hãy nhìn tên trường được gửi, không phải giá trị.',2:'Đây là hậu quả: user 1337 đã vào được trang quản trị. Hãy tìm request khiến họ có quyền đó.'},
   logOk:'Đúng. API cập nhật hồ sơ nhận cả những trường mà người dùng không được phép tự sửa, như role và credit. Đây là mass assignment.',
   codeAsk:'Bấm vào một dòng trong đoạn code quyết định cột nào được cập nhật.',
   code:`<?php
@@ -29,28 +30,24 @@ $stmt->execute($data + ['id' => $userId]);`,
   near:{3:'Kiểm tra body là mảng thì đúng, nhưng chưa nói gì về những key nào được phép.',8:'Câu UPDATE chỉ ghép lại những gì vòng lặp phía trên đã chọn.'},
   codeOk:'Đúng. Vòng lặp lấy mọi key trong body làm tên cột. Client quyết định cột nào được ghi, và tên cột còn được nối thẳng vào câu SQL.',
   patches:[
-    {name:'Xoá key role trước khi cập nhật',
-     code:`unset($data['role']);`,
+    {name:'Loại các cột nhạy cảm khỏi dữ liệu',
+     code:`foreach (['id', 'role', 'is_admin', 'password'] as $col) {
+    unset($data[$col]);
+}
+if ($data === []) { http_response_code(400); exit; }`,
      out:[['200, đã cập nhật',1],['role bị bỏ qua',1],['200, credit thành 999.999',0],['200, đã cập nhật',1]],
-     verdict:'Danh sách chặn phải biết trước mọi cột nhạy cảm, kể cả cột sẽ thêm sau này. Ở đây cột credit vẫn ghi được.'},
-    {name:'Chỉ nhận các cột trong danh sách cho phép', good:true,
-     code:`$allowed = ['name', 'phone'];
-$data = array_intersect_key($data, array_flip($allowed));
-if ($data === []) {
-    http_response_code(400);
-    exit;
-}`,
-     out:[['200, đã cập nhật',1],['Chỉ name được cập nhật, role bị bỏ qua',1],['Chỉ name được cập nhật, credit bị bỏ qua',1],['200, đã cập nhật',1]],
-     verdict:'Server quyết định cột nào được sửa. Cột mới thêm vào bảng sau này mặc định không ghi được qua API này, và tên cột trong SQL chỉ còn các giá trị cố định.'},
-    {name:'Chỉ nhận giá trị kiểu chuỗi',
-     code:`foreach ($data as $val) {
-    if (!is_string($val)) {
-        http_response_code(400);
-        exit;
-    }
-}`,
-     out:[['200, đã cập nhật',1],['200, role thành admin',0],['400 Bad Request',1],['200, đã cập nhật',1]],
-     verdict:'Kiểm tra kiểu dữ liệu không trả lời câu hỏi "người này có được sửa cột này không". "admin" vẫn là một chuỗi hợp lệ.'}],
+     verdict:'Danh sách chặn phải biết trước mọi cột nhạy cảm, kể cả cột sẽ thêm sau này. Ở đây nó thiếu cột credit.'},
+    {name:'Chỉ nhận cột có thật trong bảng users',
+     code:`$cols = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+$data = array_intersect_key($data, array_flip($cols));
+if ($data === []) { http_response_code(400); exit; }`,
+     out:[['200, đã cập nhật',1],['200, role thành admin',0],['200, credit thành 999.999',0],['200, đã cập nhật',1]],
+     verdict:'role và credit đều là cột có thật. Cách này chặn được tên cột bịa, nhưng không trả lời câu "người dùng có được tự sửa cột này không".'},
+    {name:'Chỉ nhận hai cột name và phone', good:true,
+     code:`$data = array_intersect_key($data, array_flip(['name', 'phone']));
+if ($data === []) { http_response_code(400); exit; }`,
+     out:[['200, đã cập nhật',1],['Chỉ name được cập nhật',1],['Chỉ name được cập nhật',1],['200, đã cập nhật',1]],
+     verdict:'Server quyết định cột nào được sửa. Cột thêm vào bảng sau này mặc định không ghi được qua API này.'}],
   replay:[['legit','user=2001 {"name":"An","phone":"0901234567"}'],['attack','user=1337 {"name":"x","role":"admin"}'],['attack','user=1337 {"name":"x","credit":999999}'],['legit','user=2001 {"phone":"0907654321"}']],
   lesson:{title:'Mass assignment',points:[
     'Nguyên nhân: đưa nguyên dữ liệu client gửi vào câu lệnh ghi DB.',

@@ -10,8 +10,10 @@ defineIncident({
     '09:15:02 GET /download.php?file=report-2026-11.pdf          200  48211 bytes',
     '09:15:40 GET /download.php?file=../../../../etc/passwd      200   2310 bytes',
     '09:15:44 GET /download.php?file=../config/database.php      200    612 bytes',
-    '09:16:10 GET /download.php?file=invoice-881.pdf             200  30544 bytes'],
+    '09:16:10 GET /download.php?file=invoice-881.pdf             200  30544 bytes',
+    '09:17:20 GET /download.php?file=report..final.pdf             200  20110 bytes'],
   logAnswer:[1,2],
+  logHint:{4:'Hai dấu chấm nằm giữa tên file, không có dấu / theo sau nên không đi ra thư mục khác.'},
   logOk:'Đúng. Chuỗi ../ trong tham số file đưa đường dẫn ra khỏi thư mục uploads. Đây là path traversal.',
   codeAsk:'Bấm vào dòng code tạo ra lỗ hổng.',
   code:`<?php
@@ -24,31 +26,24 @@ readfile($path);`,
   near:{2:'Đọc input chưa phải là lỗi. Hãy xem input đó được ghép vào đâu.',4:'is_file() chỉ kiểm tra file có tồn tại. /etc/passwd cũng tồn tại.',6:'readfile() chỉ đọc đường dẫn đã được ghép sẵn ở phía trên.'},
   codeOk:'Đúng. Tên file từ người dùng được nối thẳng vào đường dẫn, không kiểm tra kết quả cuối cùng có còn nằm trong thư mục uploads hay không.',
   patches:[
-    {name:'Xoá chuỗi ../ khỏi tên file',
-     code:`$file = str_replace('../', '', $_GET['file'] ?? '');
-$path = '/var/app/uploads/' . $file;`,
+    {name:'Loại ../ khỏi tên file',
+     code:`$file = str_replace(['../', '..\\\\', "\\0"], '', $_GET['file'] ?? '');
+$path = '/var/app/uploads/' . ltrim($file, '/');
+if (!is_file($path)) { http_response_code(404); exit; }`,
      out:[['200, tải được file',1],['404 Not Found',1],['200, lộ /etc/passwd',0],['404 Not Found',1],['200, tải được file',1]],
-     verdict:'str_replace() chỉ chạy một lượt. Chuỗi "....//" sau khi bị xoá "../" ở giữa lại thành "../", nên payload vẫn đi qua.'},
-    {name:'Chuẩn hoá bằng realpath() rồi kiểm tra thư mục gốc', good:true,
-     code:`$base = realpath('/var/app/uploads');
-$path = realpath($base . '/' . ($_GET['file'] ?? ''));
-if ($path === false
-    || strpos($path, $base . DIRECTORY_SEPARATOR) !== 0
-    || !is_file($path)) {
-    http_response_code(404);
-    exit;
-}`,
+     verdict:'str_replace() chỉ quét một lượt. "....//" sau khi mất "../" ở giữa lại thành "../", nên payload vẫn đi qua.'},
+    {name:'Chuẩn hoá đường dẫn bằng realpath()',
+     code:`$base = '/var/app/uploads/';
+$path = realpath($base . ($_GET['file'] ?? ''));
+if ($path === false || !is_file($path)) { http_response_code(404); exit; }`,
+     out:[['200, tải được file',1],['200, lộ /etc/passwd',0],['404 Not Found',1],['200, lộ bảng lương trong thư mục private',0],['200, tải được file',1]],
+     verdict:'realpath() chỉ đổi đường dẫn về dạng tuyệt đối. Không có bước so với thư mục uploads thì /etc/passwd vẫn là một đường dẫn hợp lệ.'},
+    {name:'So đường dẫn thật với thư mục uploads', good:true,
+     code:`$base = '/var/app/uploads/';
+$path = realpath($base . ($_GET['file'] ?? ''));
+if ($path === false || strpos($path, $base) !== 0) { http_response_code(404); exit; }`,
      out:[['200, tải được file',1],['404 Not Found',1],['404 Not Found',1],['404 Not Found',1],['200, tải được file',1]],
-     verdict:'realpath() giải hết mọi ../ thành đường dẫn tuyệt đối. Kiểm tra tiền tố trên kết quả đó thì không còn cách viết nào thoát ra ngoài thư mục uploads.'},
-    {name:'Chỉ cho phép đuôi .pdf',
-     code:`$file = $_GET['file'] ?? '';
-if (substr($file, -4) !== '.pdf') {
-    http_response_code(403);
-    exit;
-}
-$path = '/var/app/uploads/' . $file;`,
-     out:[['200, tải được file',1],['403 Forbidden',1],['403 Forbidden',1],['200, lộ bảng lương trong thư mục private',0],['200, tải được file',1]],
-     verdict:'Kiểm tra đuôi file không ngăn được việc đi ra thư mục khác. Mọi file .pdf trên máy chủ vẫn tải được.'}],
+     verdict:'realpath() giải hết mọi ../ rồi mới so tiền tố, nên không còn cách viết nào thoát ra ngoài thư mục uploads.'}],
   replay:[['legit','GET /download.php?file=report-2026-11.pdf'],['attack','GET /download.php?file=../../../../etc/passwd'],['attack','GET /download.php?file=....//....//....//....//etc/passwd'],['attack','GET /download.php?file=../private/salary-2026.pdf'],['legit','GET /download.php?file=invoice-881.pdf']],
   lesson:{title:'Path traversal',points:[
     'Nguyên nhân: ghép input vào đường dẫn file mà không kiểm tra đường dẫn cuối cùng.',

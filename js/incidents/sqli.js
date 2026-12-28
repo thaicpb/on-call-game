@@ -11,8 +11,11 @@ defineIncident({
     '10:02:13 GET /articles.php?id=17                         200   11ms rows=1',
     '10:02:14 GET /articles.php?id=42%20OR%201=1              200  840ms rows=18234',
     '10:02:15 GET /articles.php?id=42%20UNION%20SELECT%20email,password%20FROM%20users--  200  95ms rows=5120',
-    '10:02:16 GET /articles.php?id=8                          200   10ms rows=1'],
+    '10:02:16 GET /articles.php?id=8                          200   10ms rows=1',
+    '10:02:18 GET /articles.php?id=999999                     200    9ms rows=0',
+    '10:02:20 GET /articles.php?id=42&utm_source=union-news   200   13ms rows=1'],
   logAnswer:[2,3],
+  logHint:{5:'Bài viết không tồn tại nên trả 0 dòng. Request này vô hại.',6:'Chữ "union" nằm trong tham số theo dõi quảng cáo, không đi vào câu SQL. Kết quả vẫn là 1 dòng.'},
   logOk:'Đúng. Tham số id chứa cú pháp SQL (OR 1=1, UNION SELECT). Đây là SQL injection.',
   codeAsk:'Bấm vào dòng code tạo ra lỗ hổng.',
   code:`<?php
@@ -24,30 +27,26 @@ render($rows);`,
   near:{2:'Đọc input chưa phải là lỗi. Lỗi nằm ở cách input được đưa vào câu SQL.',4:'Dòng này chỉ chạy chuỗi SQL đã bị ghép sẵn. Hãy tìm nơi chuỗi đó được tạo ra.'},
   codeOk:'Đúng. Input của người dùng được nối thẳng vào chuỗi SQL nên kẻ tấn công thay đổi được cấu trúc câu truy vấn.',
   patches:[
-    {name:'Escape bằng addslashes()',
-     code:`$id = addslashes($_GET['id']);
-$sql = "SELECT title, body FROM articles WHERE id = " . $id;`,
+    {name:'Escape id bằng addslashes()',
+     code:`$id = addslashes(trim($_GET['id'] ?? ''));
+if ($id === '') { http_response_code(400); exit; }
+$sql = "SELECT title, body FROM articles WHERE id = " . $id;
+$rows = $pdo->query($sql)->fetchAll();`,
      out:[['200, 1 dòng',1],['200, trả về 18.234 dòng',0],['200, lộ email và password của users',0],['200, 1 dòng',1]],
-     verdict:'addslashes() chỉ thêm dấu \\ trước dấu nháy. Ở đây id nằm trong ngữ cảnh số, không có nháy bao quanh, nên payload "42 OR 1=1" đi qua nguyên vẹn.'},
-    {name:'Validate kiểu số và dùng prepared statement', good:true,
-     code:`$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-if ($id === false || $id === null) {
-    http_response_code(400);
-    exit;
-}
-$stmt = $pdo->prepare('SELECT title, body FROM articles WHERE id = :id');
-$stmt->execute([':id' => $id]);
+     verdict:'addslashes() chỉ thêm dấu \\ trước dấu nháy. Ở đây id nằm trong ngữ cảnh số, không có nháy bao quanh, nên "42 OR 1=1" đi qua nguyên vẹn.'},
+    {name:'Truyền id qua tham số :id', good:true,
+     code:`$stmt = $pdo->prepare('SELECT title, body FROM articles WHERE id = :id');
+$stmt->execute([':id' => (int)($_GET['id'] ?? 0)]);
 $rows = $stmt->fetchAll();`,
-     out:[['200, 1 dòng',1],['400 Bad Request',1],['400 Bad Request',1],['200, 1 dòng',1]],
-     verdict:'Dữ liệu và câu lệnh SQL được tách riêng, input không còn thay đổi được cấu trúc truy vấn.'},
-    {name:'Chặn từ khoá UNION',
-     code:`$id = $_GET['id'];
-if (stripos($id, 'union') !== false) {
-    die('blocked');
-}
-$sql = "SELECT title, body FROM articles WHERE id = " . $id;`,
-     out:[['200, 1 dòng',1],['200, trả về 18.234 dòng',0],['bị chặn',1],['200, 1 dòng',1]],
-     verdict:'Blacklist chỉ chặn được payload đã biết. "OR 1=1" không chứa từ UNION nên vẫn lọt.'}],
+     out:[['200, 1 dòng',1],['200, chỉ trả về bài 42',1],['200, chỉ trả về bài 42',1],['200, 1 dòng',1]],
+     verdict:'Câu SQL được gửi đi với chỗ trống :id, giá trị gửi riêng. Input không còn cách nào thay đổi cấu trúc truy vấn.'},
+    {name:'Chuyển sang prepare() và execute()',
+     code:`$id = $_GET['id'] ?? '';
+$stmt = $pdo->prepare("SELECT title, body FROM articles WHERE id = " . $id);
+$stmt->execute();
+$rows = $stmt->fetchAll();`,
+     out:[['200, 1 dòng',1],['200, trả về 18.234 dòng',0],['200, lộ email và password của users',0],['200, 1 dòng',1]],
+     verdict:'Có gọi prepare() nhưng id vẫn được nối vào chuỗi SQL trước đó. prepare() chỉ có tác dụng khi giá trị đi qua tham số ràng buộc.'}],
   replay:[['legit','GET /articles.php?id=42'],['attack','GET /articles.php?id=42 OR 1=1'],['attack','GET /articles.php?id=42 UNION SELECT email,password FROM users--'],['legit','GET /articles.php?id=8']],
   lesson:{title:'SQL injection',points:[
     'Nguyên nhân: nối input vào chuỗi SQL, khiến dữ liệu được hiểu như mã lệnh.',

@@ -10,9 +10,10 @@ defineIncident({
     '16:05:11 POST /account/email.php  user=2001 referer=https://shop.example/account     email=an@shop.example        302',
     '16:07:42 POST /account/email.php  user=3050 referer=https://free-gift.evil.example/  email=attacker@evil.example  302',
     '16:07:43 POST /account/email.php  user=3051 referer=https://free-gift.evil.example/  email=attacker@evil.example  302',
-    '16:08:20 POST /account/password-reset.php  email=attacker@evil.example               200'],
+    '16:08:20 POST /account/password-reset.php  email=attacker@evil.example               200',
+    '16:09:02 POST /account/email.php  user=2077 referer=-                                email=lan@shop.example        302'],
   logAnswer:[1,2],
-  logHint:{3:'Đây là bước tiếp theo của kẻ tấn công sau khi đã đổi được email. Hãy tìm request đã đổi email.'},
+  logHint:{4:'Thiếu Referer chưa đủ kết luận: nhiều trình duyệt không gửi header này. Hãy tìm request ghi rõ nó đến từ một trang khác.',3:'Đây là bước tiếp theo của kẻ tấn công sau khi đã đổi được email. Hãy tìm request đã đổi email.'},
   logOk:'Đúng. Request được gửi từ một trang bên ngoài nhưng vẫn mang phiên đăng nhập của nạn nhân, vì trình duyệt tự gửi cookie kèm theo. Đây là CSRF.',
   codeAsk:'Bấm vào dòng thực hiện thay đổi mà chưa xác minh request đến từ form của chính trang.',
   code:`<?php
@@ -28,33 +29,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   near:{3:'Phiên đăng nhập ở đây là hợp lệ, vì trình duyệt tự gửi cookie kèm request từ trang khác. Vậy còn thiếu kiểm tra gì trước khi ghi dữ liệu?',4:'Trang bên ngoài cũng tự submit được form POST, nên kiểm tra method không đủ.',5:'Validate định dạng email là đúng, nhưng email của kẻ tấn công cũng hợp lệ.'},
   codeOk:'Đúng. Dữ liệu được ghi chỉ dựa vào cookie phiên. Không có gì chứng minh người dùng đã chủ động gửi form này từ trang của mình.',
   patches:[
-    {name:'Kiểm tra header Referer có chứa tên miền',
+    {name:'Chỉ nhận Referer từ shop.example',
      code:`$ref = $_SERVER['HTTP_REFERER'] ?? '';
-if (strpos($ref, 'shop.example') === false) {
-    http_response_code(403);
-    exit;
-}`,
-     out:[['302, đổi email thành công',1],['403 Forbidden',1],['302, email bị đổi',0],['403, người dùng hợp lệ bị chặn',0]],
-     verdict:'Tên miền shop.example.evil.example cũng chứa chuỗi "shop.example". Ngoài ra, người dùng có trình duyệt không gửi Referer bị chặn oan.'},
-    {name:'CSRF token gắn với phiên, so sánh bằng hash_equals()', good:true,
-     code:`// Khi hiển thị form: tạo token một lần cho mỗi phiên
-// $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+$host = parse_url($ref, PHP_URL_HOST);
+if (!is_string($host) || strtolower($host) !== 'shop.example') { http_response_code(403); exit; }`,
+     out:[['302, đổi email thành công',1],['403 Forbidden',1],['403 Forbidden',1],['403, người dùng hợp lệ bị chặn',0]],
+     verdict:'So khớp tên miền ở đây viết đúng nên chặn được tấn công. Nhưng trình duyệt hoặc proxy có thể bỏ header Referer, và người dùng thật bị chặn oan.'},
+    {name:'Đối chiếu csrf_token với phiên', good:true,
+     code:`// the form already outputs $_SESSION['csrf_token']
 $expected = $_SESSION['csrf_token'] ?? '';
-$token = $_POST['csrf_token'] ?? '';
-if ($expected === '' || !is_string($token)
-    || !hash_equals($expected, $token)) {
-    http_response_code(403);
-    exit;
-}`,
+$token = (string)($_POST['csrf_token'] ?? '');
+if ($expected === '' || !hash_equals($expected, $token)) { http_response_code(403); exit; }`,
      out:[['302, đổi email thành công',1],['403 Forbidden',1],['403 Forbidden',1],['302, đổi email thành công',1]],
-     verdict:'Trang bên ngoài không đọc được token nằm trong form của trang mình, nên không tạo được request hợp lệ. Cách này không phụ thuộc vào Referer.'},
-    {name:'Thêm trường ẩn confirm=yes vào form',
-     code:`if (($_POST['confirm'] ?? '') !== 'yes') {
-    http_response_code(403);
-    exit;
-}`,
-     out:[['302, đổi email thành công',1],['302, email bị đổi',0],['302, email bị đổi',0],['302, đổi email thành công',1]],
-     verdict:'Giá trị cố định thì ai xem mã nguồn form cũng chép lại được. Token phải ngẫu nhiên và gắn với từng phiên.'}],
+     verdict:'Trang bên ngoài không đọc được token trong form của trang mình, nên không tạo được request hợp lệ. Cách này không phụ thuộc vào Referer.'},
+    {name:'Bắt buộc form gửi kèm csrf_token',
+     code:`// the form already outputs a random 64-character csrf_token
+$token = (string)($_POST['csrf_token'] ?? '');
+if (strlen($token) !== 64 || !ctype_xdigit($token)) { http_response_code(403); exit; }`,
+     out:[['302, đổi email thành công',1],['302, token bịa 64 ký tự vẫn qua, email bị đổi',0],['302, token bịa 64 ký tự vẫn qua, email bị đổi',0],['302, đổi email thành công',1]],
+     verdict:'Đoạn này chỉ kiểm tra token có đúng hình dạng, không so với giá trị đã cấp cho phiên. Kẻ tấn công tự bịa một chuỗi 64 ký tự là qua.'}],
   replay:[['legit','Người dùng gửi form trên https://shop.example/account'],['attack','Form tự submit từ https://free-gift.evil.example/'],['attack','Form tự submit từ https://shop.example.evil.example/'],['legit','Người dùng gửi form, trình duyệt không gửi header Referer']],
   lesson:{title:'CSRF (Cross-site request forgery)',points:[
     'Trình duyệt tự gửi cookie kèm mọi request tới site, kể cả request do trang khác tạo ra.',

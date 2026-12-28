@@ -79,7 +79,7 @@ This creates `js/incidents/logleak.js` from a template and links it in `index.ht
 node tools/exercises.js
 ```
 
-The check reports missing fields, wrong answer indexes, missing translations and leftover `TODO`s, and prints how many exercises each topic has per difficulty. The exercise appears in the opening screen on its own. For a new topic, add one line to `js/topics.js`.
+The check reports missing fields, wrong answer indexes, missing translations, leftover `TODO`s and correct patches that stand out by length, and prints how many exercises each topic has per difficulty. The exercise appears in the opening screen on its own. For a new topic, add one line to `js/topics.js`.
 
 ## Notes
 

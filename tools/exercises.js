@@ -59,12 +59,20 @@ function check(){
         need(p.good || p.out.some(o => !o[1]), 'bản vá sai '+(i+1)+' mà mọi dòng out đều đạt');
       });
     }
+    // Đáp án đúng không được lộ qua độ dài: so với trung bình của các bản vá sai
+    if (!sim) for (const [k, label] of [['code', 'code'], ['name', 'tên']]) {
+      const good = (x.patches || []).find(p => p.good), bad = (x.patches || []).filter(p => !p.good);
+      if (!good || !bad.length || /TODO/.test(good[k])) continue;
+      const r = good[k].length/(bad.reduce((a, p) => a+p[k].length, 0)/bad.length);
+      need(r > .6 && r < 1.4, label+' của bản vá đúng dài gấp '+r.toFixed(2)+' lần các bản vá sai (cho phép 0,6 đến 1,4), người chơi đoán được qua độ dài');
+    }
     need(!/TODO/.test(JSON.stringify(x)), 'còn chỗ TODO');
     for (const l of ['en', 'ja']) {
       const o = (g.INC_I18N[l] || {})[x.id];
       need(o, 'thiếu bản dịch '+l); if (!o) continue;
       const n = (ok, msg) => need(ok, l+': '+msg);
       for (const k of ['title', 'brief', 'lesson'].concat(sim ? ['hint', 'verdict', 'eventText'] : ['logAsk', 'logOk', 'codeAsk', 'codeOk', 'patches', 'replay'])) n(o[k], 'thiếu '+k);
+      if (o.logs) n(same(o.logs, x.logs), 'số dòng logs khác bản gốc');
       if (o.lesson) n(same(o.lesson.points, x.lesson.points), 'số ý trong lesson khác bản gốc');
       if (sim) Object.keys(x.eventText || {}).forEach(k => n((o.eventText || {})[k], 'eventText thiếu câu '+k));
       else {
@@ -74,6 +82,13 @@ function check(){
       n(!VI.test(JSON.stringify(o)), 'còn chữ tiếng Việt');
       n(!/TODO/.test(JSON.stringify(o)), 'còn chỗ TODO');
     }
+  }
+  // Xét cả bộ: bản vá đúng là bản dài nhất ở quá nửa số bài thì chọn bản dài nhất vẫn ăn điểm
+  const code = g.INCIDENTS.filter(x => (x.patches || []).length);
+  for (const [k, label] of [['code', 'code'], ['name', 'tên']]) {
+    const n = code.filter(x => x.patches.every(p => p.good || p[k].length < x.patches.find(q => q.good)[k].length)).length;
+    console.log('Bản vá đúng có '+label+' dài nhất: '+n+'/'+code.length+' bài');
+    if (n > code.length/2) errs.push('bản vá đúng có '+label+' dài nhất ở '+n+'/'+code.length+' bài, cần cân lại');
   }
   for (const l in g.INC_I18N) for (const id in g.INC_I18N[l]) if (!seen.has(id)) errs.push('bản dịch '+l+' của "'+id+'" không có bài gốc');
 
@@ -104,7 +119,8 @@ TODO\`,
   codeAnswer:[2],                   // số dòng code đúng, đếm từ 1
   near:{1:'TODO'},                  // gợi ý khi bấm nhầm dòng này (không bắt buộc)
   codeOk:'TODO',
-  // Đúng một bản vá có good:true. out: kết quả của từng dòng replay, 1 là đạt, 0 là không đạt.
+  // Bản vá sai phải trông hợp lý, dài tương đương bản đúng và chỉ hỏng ở một chỗ cần hiểu mới thấy.
+  // Thứ tự hiện khi chơi được xáo ngẫu nhiên. Đúng một bản vá có good:true. out: kết quả của từng dòng replay, 1 là đạt, 0 là không đạt.
   patches:[
     {name:'TODO', code:\`TODO\`, out:[['TODO',0],['TODO',1]], verdict:'TODO'},
     {name:'TODO', good:true, code:\`TODO\`, out:[['TODO',1],['TODO',1]], verdict:'TODO'},

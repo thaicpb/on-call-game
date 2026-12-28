@@ -77,7 +77,7 @@ Lệnh này tạo `js/incidents/logleak.js` từ mẫu và nối vào `index.htm
 node tools/exercises.js
 ```
 
-Lệnh kiểm tra báo trường còn thiếu, chỉ số đáp án sai, thiếu bản dịch và chỗ `TODO` còn sót, đồng thời in số bài của từng chủ đề theo độ khó. Bài mới tự hiện ở màn mở đầu. Muốn có chủ đề mới thì thêm một dòng vào `js/topics.js`.
+Lệnh kiểm tra báo trường còn thiếu, chỉ số đáp án sai, thiếu bản dịch, chỗ `TODO` còn sót và bản vá đúng bị lộ vì dài hơn hẳn, đồng thời in số bài của từng chủ đề theo độ khó. Bài mới tự hiện ở màn mở đầu. Muốn có chủ đề mới thì thêm một dòng vào `js/topics.js`.
 
 ## Lưu ý
 

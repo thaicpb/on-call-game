@@ -8,19 +8,15 @@ translateIncident('en', 'md5', {
   codeOk:'Correct. MD5 is very fast to compute and has no salt, so leaked hashes can be reverse looked up or cracked in bulk.',
   near:{4:'The INSERT uses a prepared statement, so there is no problem there. Look at the value stored in the password column.',8:'This SELECT is safe. The problem is the hash algorithm.'},
   patches:[
-    {name:'Switch to SHA-1 with a fixed salt',
-     out:['Cannot log in, the old hash no longer matches','Can log in','Cracked in bulk, SHA-1 is also very fast to compute','Identical, because the salt is shared'],
-     verdict:'SHA-1 is still a fast hash function, and a fixed salt does not stop bulk cracking. The patch also locks out all existing users because there is no migration step.'},
-    {name:'password_hash() and automatic upgrade of old hashes on login',
-     out:['Can log in, the hash is upgraded to bcrypt','Can log in','Not feasible at scale, bcrypt is slow by design','Different, each hash has a random salt'],
-     verdict:'password_hash() uses a deliberately slow algorithm and a random salt for each password. Existing users can still log in and MD5 hashes are replaced gradually.'},
-    {name:'Keep MD5, require new passwords of at least 12 characters',
-     code:`if (strlen($password) < 12) {
-    throw new InvalidArgumentException('Password too short');
-}
-$hash = md5($password);`,
-     out:['Can log in','Can log in','Old MD5 hashes are still cracked in bulk','Identical, because there is no salt'],
-     verdict:'The length rule applies only to new passwords. All the MD5 hashes already in the DB are as weak as before.'}],
+    {name:'Use SHA-256 with a per-user salt',
+     out:['Login works','Login works','Billions of guesses per second, and the old MD5 hashes remain','Different'],
+     verdict:'A per-user salt makes hashes differ, but SHA-256 is still a fast function, so GPUs crack it efficiently. The old MD5 hashes are never replaced either.'},
+    {name:'Use password_hash() and replace old hashes gradually',
+     out:['Login works, hash upgraded to bcrypt','Login works','Not feasible against bcrypt, slow by design','Different'],
+     verdict:'bcrypt is slow by design and generates a salt per password. Existing users can still log in, and their MD5 hash is replaced at the next login.'},
+    {name:'Use password_hash() for registration and login',
+     out:['Login fails, password_verify() cannot read an MD5 hash','Login works','The old MD5 hashes stay in the DB and get cracked','Different'],
+     verdict:'The algorithm is right but there is no migration path. Every existing user is locked out and their MD5 hashes are never replaced.'}],
   replay:['Existing user (MD5 hash in the DB) logs in with the correct password','New user registers and then logs in','Attacker cracks passwords from the DB copy with a GPU','Do two users with the same password get different hashes?'],
   lesson:{title:'Password storage',points:[
     'MD5 and SHA-1 are designed to be fast to compute, so they are not suitable for passwords.',

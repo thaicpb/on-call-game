@@ -24,32 +24,31 @@ header('Location: /thanks?order=' . $orderId);`,
   near:{2:'Tạo đơn là việc bắt buộc phải xong trước khi trả lời khách.',5:'Cập nhật tồn kho nhanh và cần làm ngay để không bán quá số lượng.'},
   codeOk:'Đúng. Request chỉ cần tạo đơn và trừ tồn kho. Hoá đơn PDF và email có thể làm sau, ngoài request.',
   patches:[
-    {name:'Bỏ hẳn việc gửi hoá đơn',
+    {name:'Trả response trước rồi gửi mail',
      code:`$orderId = createOrder($pdo, $userId, $cart);
 updateStock($pdo, $cart);
-header('Location: /thanks?order=' . $orderId);`,
-     out:[['40 ms',1],['1/20',1],['Không ai nhận được hoá đơn',0],['Không có hoá đơn nào để gửi lại',0]],
-     verdict:'Request nhanh vì một chức năng đã bị xoá. Khách vẫn cần nhận hoá đơn.'},
-    {name:'Đưa việc gửi hoá đơn vào hàng đợi cho worker xử lý', good:true,
-     code:`$orderId = createOrder($pdo, $userId, $cart);
-updateStock($pdo, $cart);
-$stmt = $pdo->prepare(
-    'INSERT INTO jobs (type, payload) VALUES (:t, :p)'
-);
-$stmt->execute([
-    ':t' => 'send_invoice',
-    ':p' => json_encode(['order_id' => $orderId]),
-]);
-header('Location: /thanks?order=' . $orderId);`,
-     out:[['45 ms (trước: 8.240 ms)',1],['1/20',1],['Nhận được sau vài giây',1],['Job được thử lại, không mất hoá đơn',1]],
-     verdict:'Request chỉ ghi một dòng vào bảng jobs. Một tiến trình worker riêng tạo PDF và gửi mail, lỗi thì thử lại được.'},
-    {name:'Trả response trước bằng fastcgi_finish_request() rồi mới gửi',
-     code:`header('Location: /thanks?order=' . $orderId);
+header('Location: /thanks?order=' . $orderId);
 fastcgi_finish_request();
 $pdf = renderInvoicePdf($orderId);
 sendMail($userEmail, 'Your invoice', $pdf);`,
      out:[['45 ms',1],['20/20, mỗi worker vẫn bận 8 giây sau khi đã trả lời',0],['Nhận được',1],['Mail lỗi là mất, không có cơ chế thử lại',0]],
-     verdict:'Khách không còn phải chờ, nhưng worker PHP-FPM vẫn bị giữ 8 giây cho mỗi đơn. Ở 10 đơn/giây thì hết worker, và mail lỗi không được gửi lại.'}],
+     verdict:'Khách không còn phải chờ, nhưng worker PHP-FPM vẫn bị giữ 8 giây cho mỗi đơn. Ở 10 đơn/giây thì hết worker, và mail lỗi không được gửi lại.'},
+    {name:'Gọi script gửi mail chạy nền',
+     code:`$orderId = createOrder($pdo, $userId, $cart);
+updateStock($pdo, $cart);
+$cmd = 'php /app/bin/send_invoice.php ' . (int)$orderId;
+exec($cmd . ' > /dev/null 2>&1 &');
+header('Location: /thanks?order=' . $orderId);`,
+     out:[['60 ms',1],['1/20',1],['Nhận được sau vài giây',1],['Hoá đơn bị mất, lỗi bị đẩy vào /dev/null',0]],
+     verdict:'Request nhanh và worker rảnh, nhưng tiến trình nền không ai theo dõi: lỗi thì mất hẳn. Lúc cao điểm mỗi đơn còn đẻ thêm một tiến trình PHP không giới hạn.'},
+    {name:'Ghi việc vào bảng jobs cho worker riêng', good:true,
+     code:`$orderId = createOrder($pdo, $userId, $cart);
+updateStock($pdo, $cart);
+$stmt = $pdo->prepare('INSERT INTO jobs (type, order_id) VALUES (:t, :o)');
+$stmt->execute([':t' => 'send_invoice', ':o' => $orderId]);
+header('Location: /thanks?order=' . $orderId);`,
+     out:[['45 ms (trước: 8.240 ms)',1],['1/20',1],['Nhận được sau vài giây',1],['Job được thử lại, không mất hoá đơn',1]],
+     verdict:'Request chỉ ghi thêm một dòng. Worker riêng tạo PDF và gửi mail, lỗi thì dòng đó vẫn còn trong bảng để thử lại.'}],
   replay:[['load','Thời gian khách chờ sau khi bấm Đặt hàng'],['load','Số worker PHP-FPM bận ở 10 đơn/giây'],['legit','Khách nhận được email hoá đơn'],['check','Máy chủ mail lỗi tạm thời trong 1 phút']],
   lesson:{title:'Việc nặng chạy trong request',points:[
     'Request chỉ nên làm những việc mà người dùng cần kết quả ngay.',

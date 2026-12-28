@@ -26,12 +26,28 @@ fclose($out);`,
   near:{2:'Hãy tìm dòng biến toàn bộ kết quả thành một mảng PHP.',5:'Vòng lặp chỉ duyệt mảng đã nằm sẵn trong bộ nhớ.'},
   codeOk:'Đúng. fetchAll() tạo một mảng chứa mọi dòng của bảng. Bộ nhớ cần dùng tăng theo số đơn hàng.',
   patches:[
-    {name:'Tăng memory_limit lên 2G',
-     code:`ini_set('memory_limit', '2G');
-$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);`,
-     out:[['Chạy xong',1],['1,4 GB, chiếm RAM của các job khác trên máy',0],['Fatal error: vượt 2 GB',0],['Đủ 2.000.000 dòng',1]],
-     verdict:'Giới hạn mới chỉ đủ cho lượng dữ liệu hôm nay. Bảng tiếp tục lớn lên thì job lại chết, và trong lúc chạy nó chiếm RAM của cả máy.'},
-    {name:'Đọc từng dòng bằng query không buffer', good:true,
+    {name:'Đọc từng dòng bằng fetch()',
+     code:`$stmt = $pdo->query('SELECT * FROM orders');
+$out = fopen('/var/export/orders.csv', 'w');
+while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    fputcsv($out, $row);
+    unset($row);
+}
+fclose($out);`,
+     out:[['Fatal error: Allowed memory size exhausted',0],['Vượt 128 MB ngay ở query(), trước khi vào vòng lặp',0],['Fatal error',0],['0 dòng',0]],
+     verdict:'Mặc định driver MySQL của PDO tải toàn bộ kết quả về PHP ngay khi query() chạy. fetch() từng dòng lúc đó chỉ là đọc từ bộ nhớ đã đầy.'},
+    {name:'Đọc theo lô 10.000 dòng',
+     code:`$out = fopen('/var/export/orders.csv', 'w');
+for ($o = 0; ; $o += 10000) {
+    $rows = $pdo->query("SELECT * FROM orders LIMIT 10000 OFFSET $o")
+                ->fetchAll(PDO::FETCH_ASSOC);
+    if (!$rows) break;
+    foreach ($rows as $row) fputcsv($out, $row);
+}
+fclose($out);`,
+     out:[['Chạy xong',1],['14 MB',1],['Chạy xong nhưng lâu gấp 4 lần, OFFSET càng lớn càng chậm',0],['Có đơn bị lặp, có đơn bị thiếu',0]],
+     verdict:'Bộ nhớ ổn, nhưng không có ORDER BY thì DB không đảm bảo thứ tự giữa các lô, nên file có thể lặp hoặc thiếu đơn. OFFSET lớn còn làm job chậm dần.'},
+    {name:'Tắt buffer rồi đọc từng dòng', good:true,
      code:`$pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
 $stmt = $pdo->query('SELECT * FROM orders');
 $out = fopen('/var/export/orders.csv', 'w');
@@ -40,16 +56,7 @@ while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
 }
 fclose($out);`,
      out:[['Chạy xong',1],['9 MB, không đổi theo số dòng',1],['Chạy xong, vẫn 9 MB',1],['Đủ 2.000.000 dòng',1]],
-     verdict:'Mỗi lúc chỉ có một dòng nằm trong bộ nhớ. Cần tắt buffer vì mặc định driver MySQL của PDO vẫn tải toàn bộ kết quả về phía client dù bạn gọi fetch() từng dòng.'},
-    {name:'Gọi gc_collect_cycles() trong vòng lặp',
-     code:`foreach ($rows as $i => $row) {
-    fputcsv($out, $row);
-    if ($i % 1000 === 0) {
-        gc_collect_cycles();
-    }
-}`,
-     out:[['Fatal error: Allowed memory size exhausted',0],['Vượt 128 MB ngay ở fetchAll(), trước khi vào vòng lặp',0],['Fatal error',0],['0 dòng',0]],
-     verdict:'Bộ thu gom rác chỉ giải phóng dữ liệu không còn được tham chiếu. Mảng $rows vẫn đang được dùng nên không có gì để thu gom.'}],
+     verdict:'Kết quả nằm lại ở phía DB và chảy về từng dòng, nên mỗi lúc chỉ có một dòng trong bộ nhớ của PHP.'}],
   replay:[['check','Chạy export với 2 triệu đơn, memory_limit 128M'],['load','Đỉnh bộ nhớ của tiến trình'],['check','Chạy lại khi bảng tăng lên 4 triệu đơn'],['legit','File CSV kết quả']],
   lesson:{title:'Nạp cả bảng vào bộ nhớ',points:[
     'fetchAll() trên bảng lớn làm bộ nhớ tăng theo số dòng.',
